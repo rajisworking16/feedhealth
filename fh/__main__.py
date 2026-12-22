@@ -78,7 +78,7 @@ def cmd_metrics(args):
             print(f"No live database at {p['db']}.")
             return 1
         con = duckdb.connect(str(p["db"]), read_only=True)
-        data = live.live_metrics(con, cfg, _local_tz())
+        data = live.live_metrics(con, cfg, _local_tz(), now=datetime.now(timezone.utc))
         live.check_no_feed_named(data, con)
         out = Path(args.out) if args.out else metrics.LIVE_METRICS
         metrics.write_json(data, out)

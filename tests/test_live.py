@@ -131,6 +131,11 @@ def test_a_different_sample_is_refused(run):
         call(planned[1])
 
 
+def end(cfg):
+    """A time after the last round's late limit."""
+    return live.planned_times(cfg.live, UTC)[-1] + 4 * HOUR
+
+
 def finish(run, rounds):
     cfg, root, call = run
     planned = live.planned_times(cfg.live, UTC)
@@ -141,7 +146,7 @@ def finish(run, rounds):
 
 def test_groups_are_measured_apart_and_never_pooled(run):
     con, cfg = finish(run, [1, 2, 3, 4])
-    m = live.live_metrics(con, cfg, UTC)["live"]
+    m = live.live_metrics(con, cfg, UTC, now=end(cfg))["live"]
     assert m["active"]["feeds_polled"] == 3 and m["dormant"]["feeds_polled"] == 2
     assert m["active"]["requests_conditional"] == 12 and m["dormant"]["requests_conditional"] == 8
     assert m["dormant"]["byte_pairs_excluded_by_reason"] == {"conditional HTTP_404": 4, "naive HTTP_404": 4}
@@ -153,7 +158,7 @@ def test_groups_are_measured_apart_and_never_pooled(run):
 
 def test_headline_comes_from_the_active_group_only_when_enough_rounds_finish(run):
     con, cfg = finish(run, [1, 2, 3, 4])
-    m = live.live_metrics(con, cfg, UTC)["live"]
+    m = live.live_metrics(con, cfg, UTC, now=end(cfg))["live"]
     assert m["run"]["status"] == "complete"
     assert m["headline"]["group"] == "active"
     assert m["headline"]["bytes_saved_share"] == m["active"]["bytes_saved_share"]
@@ -161,7 +166,7 @@ def test_headline_comes_from_the_active_group_only_when_enough_rounds_finish(run
 
 def test_too_few_rounds_is_incomplete_with_no_headline(run):
     con, cfg = finish(run, [1, 2, 3])
-    m = live.live_metrics(con, cfg, UTC)["live"]
+    m = live.live_metrics(con, cfg, UTC, now=end(cfg))["live"]
     assert m["run"]["status"] == "incomplete" and not m["run"]["headline_allowed"]
     assert m["headline"] is None
 
@@ -170,14 +175,47 @@ def test_a_round_that_never_finished_is_left_out(run):
     con, cfg = finish(run, [1, 2])
     # Pretend round 2 crashed after its requests were logged.
     con.execute("UPDATE live_rounds SET status = 'started' WHERE round = 2")
-    m = live.live_metrics(con, cfg, UTC)["live"]
+    m = live.live_metrics(con, cfg, UTC, now=end(cfg))["live"]
     assert m["run"]["rounds_completed"] == 1 and m["run"]["rounds_started_not_finished"] == 1
     assert m["active"]["requests_conditional"] == 3
 
 
+def test_rounds_never_recorded_count_as_missed_once_past_the_late_limit(run):
+    cfg, root, call = run
+    con, cfg = finish(run, [1, 2])
+    planned = live.planned_times(cfg.live, UTC)
+    # The Mac stayed asleep from round 3 on and no later call ran, so rounds 3
+    # to 6 have no row in live_rounds.
+    assert [r[0] for r in con.execute("SELECT round FROM live_rounds").fetchall()] == [1, 2]
+    r = live.live_metrics(con, cfg, UTC, now=planned[-1] + 4 * HOUR)["live"]["run"]
+    assert (r["rounds_completed"], r["rounds_missed"], r["missed_rounds"]) == (2, 4, [3, 4, 5, 6])
+    assert r["rounds_not_yet_decided"] == 0
+    assert r["status"] == "incomplete" and not r["headline_allowed"]
+
+
+def test_a_round_still_inside_its_late_limit_is_not_missed_yet(run):
+    con, cfg = finish(run, [1, 2])
+    planned = live.planned_times(cfg.live, UTC)
+    r = live.live_metrics(con, cfg, UTC, now=planned[2] + HOUR)["live"]["run"]
+    assert r["missed_rounds"] == [] and r["rounds_not_yet_decided"] == 4
+    assert r["status"] == "in progress" and not r["headline_allowed"]
+    assert r["status_by_round"] == {"1": "done", "2": "done", "3": "due", "4": "not yet due",
+                                    "5": "not yet due", "6": "not yet due"}
+
+
+def test_first_arm_is_listed_for_every_round_with_its_local_time(run):
+    con, cfg = finish(run, [1, 2])
+    planned = live.planned_times(cfg.live, UTC)
+    r = live.live_metrics(con, cfg, UTC, now=planned[-1] + 4 * HOUR)["live"]["run"]
+    assert r["first_arm_by_round"] == {"1": "conditional", "2": "naive", "3": "conditional",
+                                       "4": "naive", "5": "conditional", "6": "naive"}
+    assert r["planned_local_time_by_round"] == {"1": "00:00", "2": "06:00", "3": "12:00", "4": "18:00",
+                                                "5": "00:00", "6": "06:00"}
+
+
 def test_live_metrics_name_no_feed(run):
     con, cfg = finish(run, [1, 2, 3, 4])
-    data = live.live_metrics(con, cfg, UTC)
+    data = live.live_metrics(con, cfg, UTC, now=end(cfg))
     live.check_no_feed_named(data, con)  # passes
     text = json.dumps(data)
     for feed_id, url in con.execute("SELECT feed_id, url FROM live_sample").fetchall():
@@ -190,6 +228,6 @@ def test_live_metrics_name_no_feed(run):
 
 def test_run_dates_are_dates_only(run):
     con, cfg = finish(run, [1])
-    r = live.live_metrics(con, cfg, UTC)["live"]["run"]
+    r = live.live_metrics(con, cfg, UTC, now=end(cfg))["live"]["run"]
     assert (r["start_date"], r["end_date"]) == ("2027-01-11", "2027-01-12")
     assert "T" not in json.dumps({k: r[k] for k in ("start_date", "end_date", "dump_date")})

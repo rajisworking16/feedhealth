@@ -174,26 +174,68 @@ def _poll_locked(con, cfg, p, now, tz, client, log):
 
 # ---- metrics_live.json ----
 
-def run_summary(con, cfg, tz):
+def round_statuses(con, cfg, planned, now):
+    """Status of every planned round at `now`, recorded or not.
+
+    A round with no row in live_rounds is missed once it is past its late
+    limit, even if no later call ran to record it (the Mac slept through the
+    rest of the run, say). Before that it is due or not yet due.
+    """
+    recorded = statuses(con)
+    tolerance = timedelta(hours=cfg.live.late_tolerance_hours)
+    out = {}
+    for n, at in enumerate(planned, start=1):
+        if n in recorded:
+            out[n] = {"started": "started, not finished"}.get(recorded[n], recorded[n])
+        elif now - at > tolerance:
+            out[n] = "missed"
+        elif at <= now:
+            out[n] = "due"
+        else:
+            out[n] = "not yet due"
+    return out
+
+
+def run_summary(con, cfg, tz, now):
     rows = con.execute("SELECT round, planned_at, started_at, status, first_arm FROM live_rounds "
                        "ORDER BY round").fetchall()
     done = [r for r in rows if r[3] == "done"]
     meta = dict(con.execute("SELECT key, value FROM live_meta").fetchall())
     planned = planned_times(cfg.live, tz)
-    complete = len(done) >= cfg.live.min_complete_rounds
+    by_round = round_statuses(con, cfg, planned, now)
+    undecided = [n for n, st in by_round.items() if st in ("due", "not yet due")]
+    for r in done:
+        # The arm order is fixed by round number; a mismatch means the log is wrong.
+        expected = "naive" if pipeline.naive_first_for(r[0]) else "conditional"
+        if r[4] != expected:
+            raise RuntimeError(f"round {r[0]} ran {r[4]} first, but the schedule says {expected}")
+    if undecided:
+        status = "in progress"
+    else:
+        status = "complete" if len(done) >= cfg.live.min_complete_rounds else "incomplete"
     return {
         "label": "live",
         "sample": "random sample of the Podcast Index, not a real network's catalogue",
-        "status": "complete" if complete else "incomplete",
-        "headline_allowed": complete,
+        "status": status,
+        "headline_allowed": status == "complete",
         "rounds_planned": cfg.live.rounds,
         "rounds_completed": len(done),
-        "rounds_missed": sum(1 for r in rows if r[3] == "missed"),
-        "rounds_started_not_finished": sum(1 for r in rows if r[3] == "started"),
-        "missed_rounds": [r[0] for r in rows if r[3] == "missed"],
+        "rounds_missed": sum(1 for st in by_round.values() if st == "missed"),
+        "rounds_missed_not_recorded": sum(1 for n, st in by_round.items()
+                                          if st == "missed" and n not in statuses(con)),
+        "rounds_started_not_finished": sum(1 for st in by_round.values() if st == "started, not finished"),
+        "rounds_not_yet_decided": len(undecided),
+        "missed_rounds": [n for n, st in by_round.items() if st == "missed"],
+        "status_by_round": {str(n): st for n, st in by_round.items()},
         "start_delay_minutes": {str(r[0]): round((from_db(r[2]) - from_db(r[1])).total_seconds() / 60, 1)
                                 for r in done},
-        "first_arm_by_round": {str(r[0]): r[4] for r in done},
+        # Fixed by round number: odd rounds conditional first. Odd rounds also
+        # fall at the same local times of day, so arm order and time of day
+        # can't be told apart.
+        "first_arm_by_round": {str(n): "naive" if pipeline.naive_first_for(n) else "conditional"
+                               for n in by_round},
+        "planned_local_time_by_round": {str(n): at.astimezone(tz).strftime("%H:%M")
+                                        for n, at in enumerate(planned, start=1)},
         "interval_hours": cfg.live.interval_hours,
         # Dates only, in the polling machine's local calendar; no times are published.
         "start_date": planned[0].astimezone(tz).date().isoformat(),
@@ -207,9 +249,12 @@ def run_summary(con, cfg, tz):
     }
 
 
-def live_metrics(con, cfg, tz):
-    """Run summary plus every measure for each group, never pooled. Counts only: no feed is named."""
-    run = run_summary(con, cfg, tz)
+def live_metrics(con, cfg, tz, now):
+    """Run summary plus every measure for each group, never pooled. Counts only: no feed is named.
+
+    now decides which unrecorded rounds are already missed.
+    """
+    run = run_summary(con, cfg, tz, now)
     last_done = con.execute("SELECT run_id FROM live_rounds WHERE status = 'done' ORDER BY round DESC LIMIT 1"
                             ).fetchone()
     out = {"run": run, "active": None, "dormant": None, "headline": None}
