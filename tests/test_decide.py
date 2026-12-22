@@ -203,3 +203,46 @@ def test_no_renew_without_flags_in_the_demo(demo):
     con, _ = demo
     assert con.execute("SELECT COUNT(*) FROM decisions WHERE outcome = 'RENEW' "
                        "AND (flags IS NULL OR flags = '' OR label NOT LIKE 'RENEW, WATCH: %')").fetchone()[0] == 0
+
+
+# ---- Gate 1 items 2 and 3 ----
+
+def test_season_aligned_break_still_blocks_promote_and_keeps_its_note():
+    season_break = dict(BREAK, note="possible season break: season 1 to 2")
+    d = decide.decide(healthy(breaks=[season_break]), CFG)
+    assert d["label"] == "RENEW, WATCH: CADENCE_BREAK"
+    record = next(r for r in d["evidence"] if r["check"] == "CADENCE_BREAK")
+    assert record["observed"]["gaps"][0]["note"] == "possible season break: season 1 to 2"
+
+
+def test_cadence_break_fixture_decision_carries_the_season_note(demo):
+    con, _ = demo
+    label, evidence = con.execute("SELECT label, evidence FROM decisions WHERE run_id = 'demo-r3' "
+                                  "AND feed_id = 'cadence_break'").fetchone()
+    assert label == "RENEW, WATCH: CADENCE_BREAK"
+    record = next(r for r in json.loads(evidence) if r["check"] == "CADENCE_BREAK")
+    assert [g["note"] for g in record["observed"]["gaps"]] == ["possible season break: season 1 to 2"]
+
+
+def test_failed_fetch_is_not_rated_for_that_round_and_shows_the_last_rated_call():
+    from fh import health, poller
+    from fh.fixture_server import FixtureServer
+    from helpers import Harness, weekly
+
+    with FixtureServer() as server, poller.make_client(CFG.poller) as client:
+        hn = Harness(server, client, CFG)
+
+        def round_call(body, status=200):
+            hn.poll(body, status=status)
+            health.evaluate_run(hn.con, CFG, f"r{hn.round}", hn.as_of, ["f"])
+            return decide.decide_run(hn.con, CFG, f"r{hn.round}")[0]
+
+        first = round_call(weekly(6))
+        failed = round_call(b"", status=404)
+        back = round_call(weekly(6))
+
+    assert first["label"] == "PROMOTE"
+    assert failed["label"] == "NOT_RATED: FETCH_FAILED"
+    assert (failed["previous_label"], failed["previous_as_of"]) == ("PROMOTE", first["as_of"])
+    # Only that round: the next good fetch is rated again, with no previous attached.
+    assert back["label"] == "PROMOTE" and back["previous_label"] is None
