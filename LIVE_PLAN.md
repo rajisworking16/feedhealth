@@ -26,6 +26,9 @@ reported.
 4. **Duplicates.** Two entries are the same feed if their URLs match after
    lowercasing the scheme and host and removing the fragment and any trailing
    slash, or if they share a non-empty podcast GUID. The lowest id is kept.
+   A URL that can't be parsed is compared as written, after stripping
+   spaces. How many were seen and how many were kept is reported; a drawn
+   one stays in the sample and is logged as FETCH_FAILED with INVALID_URL.
 5. **Split.** Active: newest episode on or after the dump date minus
    `active_days` (90). A newest episode dated after the dump date also counts
    as active, since a scheduled episode means someone is maintaining the feed;

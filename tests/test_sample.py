@@ -69,6 +69,22 @@ def test_duplicates_by_normalized_url_and_by_guid_keep_the_lowest_id(tmp_path):
     assert counts["duplicates"] == 2
 
 
+def test_an_unparseable_url_does_not_stop_the_draw(tmp_path):
+    rows = [
+        row(1, url="http://[bad/feed"),
+        row(2, url="http://[bad/feed"),     # same raw URL: a duplicate
+        row(3, url=" http://[bad/feed "),   # same after stripping spaces
+        row(4, url="http://[other/feed"),
+        row(5),
+    ]
+    active, _, counts = groups(rows, tmp_path)
+    assert [r["id"] for r in active] == [1, 4, 5]
+    assert counts["duplicates"] == 2
+    # Keyed on the raw URL. Seen at the duplicate step: 4; kept in a pool: 2.
+    # A drawn one stays in the sample and the poller logs it as INVALID_URL.
+    assert (counts["unparseable_urls_seen"], counts["unparseable_urls_kept"]) == (4, 2)
+
+
 def test_dead_is_removed_before_duplicates(tmp_path):
     # The lower id is dead, so the live copy is the one kept.
     active, _, counts = groups([row(1, url="https://a.example/f", dead=1), row(2, url="https://a.example/f")],

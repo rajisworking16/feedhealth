@@ -60,10 +60,18 @@ def sha256_file(path):
 
 
 def normalize_url(url):
-    """Same feed if equal after this: scheme and host lowercased, fragment and trailing slash removed."""
-    parts = urlsplit(url.strip())
+    """Same feed if equal after this: scheme and host lowercased, fragment and trailing slash removed.
+
+    Returns (key, parsed). A URL urlsplit can't parse (an unclosed [, say)
+    keeps its stripped raw text as its key, and parsed is False.
+    """
+    raw = url.strip()
+    try:
+        parts = urlsplit(raw)
+    except ValueError:
+        return raw, False
     path = parts.path.rstrip("/")
-    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, parts.query, ""))
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, parts.query, "")), True
 
 
 def to_datetime(value):
@@ -111,7 +119,7 @@ def build_groups(rows, dump_date, active_days):
     """Steps 2 to 5. Returns (active, dormant, counts); groups are lists of rows sorted by id."""
     counts = {"rows_in_dump": 0, "left_out_by_pool_rules": 0, "dead": 0, "duplicates": 0,
               "active_pool": 0, "dormant_pool": 0, "active_with_newest_after_dump_date": 0,
-              "dormant_with_no_newest_date": 0}
+              "dormant_with_no_newest_date": 0, "unparseable_urls_seen": 0, "unparseable_urls_kept": 0}
     cutoff = datetime(dump_date.year, dump_date.month, dump_date.day, tzinfo=timezone.utc) - timedelta(
         days=active_days)
     dump_day = datetime(dump_date.year, dump_date.month, dump_date.day, tzinfo=timezone.utc) + timedelta(days=1)
@@ -126,11 +134,15 @@ def build_groups(rows, dump_date, active_days):
         if is_dead(r):
             counts["dead"] += 1
             continue
-        url_key = normalize_url(r["url"])
+        url_key, parsed = normalize_url(r["url"])
+        if not parsed:
+            counts["unparseable_urls_seen"] += 1
         guid = (r["guid"] or "").strip()
         if url_key in seen_urls or (guid and guid in seen_guids):
             counts["duplicates"] += 1
             continue
+        if not parsed:
+            counts["unparseable_urls_kept"] += 1
         seen_urls.add(url_key)
         if guid:
             seen_guids.add(guid)
