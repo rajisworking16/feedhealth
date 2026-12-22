@@ -51,7 +51,8 @@ def main():
         # wake; `fh poll --live` then decides whether that round is late or missed.
         schedule = f"  <key>StartCalendarInterval</key><array>{entries}</array>"
 
-    argv = [args.python, "-m", "fh", "poll", "--live", "--config", str(config)]
+    # -u: stdout is a file here, so unbuffered keeps every line even if a round is killed.
+    argv = [args.python, "-u", "-m", "fh", "poll", "--live", "--config", str(config)]
     print(f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
