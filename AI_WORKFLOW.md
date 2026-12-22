@@ -49,3 +49,25 @@ Went wrong:
 - Otherwise no test failures in this phase. The tests were written against the
   rules in the build prompt, so a passing first run is only as good as those
   rules; the 304 logic follows RFC 9110 section 13.2.2.
+
+## Phase 3: parser and quarantine
+
+Built: strict RSS parser (no entities, no DTD, no network, size cap),
+feed-level checks (UNPARSEABLE, STRUCTURE_CHANGED against the last accepted
+structure), episode-level checks (MISSING_GUID, BAD_DATE, MISSING_ENCLOSURE,
+DUPLICATE_GUID) with a primary code plus the rest, internal episode_id with
+GUID history, churn matching by enclosure without query string and then by
+title plus UTC day, and a guard against shared enclosure URLs.
+
+Went wrong:
+- The raw-payload test expected a quarantined item's XML to start with
+  `<item>`. lxml serializes a lone element with its in-scope namespace
+  declarations (`<item xmlns:itunes=...>`), which is correct and keeps the
+  snippet parseable on its own. The test was wrong, not the code; the check
+  became `startswith(b"<item")`. Caught by the test run.
+- Phase 2's poller tests serve bodies like `b"x"`, which now go to quarantine
+  as UNPARSEABLE. Those tests only check fetch outcomes, so they still pass and
+  are still correct. Noted so nobody reads them as parser tests.
+- Design call to review: when two different items share a GUID, both are
+  quarantined, since we can't tell which one owns it. An exact repeat of the
+  same item is treated as one item, not a conflict.
