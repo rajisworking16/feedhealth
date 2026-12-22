@@ -22,6 +22,22 @@ def cmd_demo(args):
     return 0
 
 
+def cmd_dashboard(args):
+    import duckdb
+
+    from fh import dashboard
+    from fh.demo import DEMO_DB, ROOT
+
+    if not DEMO_DB.exists():
+        print("No demo database yet. Run: python -m fh demo")
+        return 1
+    con = duckdb.connect(str(DEMO_DB), read_only=True)
+    path = dashboard.write(con, ROOT / "reports" / "dashboard.html",
+                           "Demo: synthetic feeds, so these calls show the rules working, not a result.")
+    print(f"Wrote {path.relative_to(ROOT)}")
+    return 0
+
+
 def not_built(args):
     print(f"'{args.command}' is not built yet.")
     return 2
@@ -31,7 +47,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="fh", description="FeedHealth")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("demo", help="full pipeline on the sample feeds; no keys, no internet").set_defaults(func=cmd_demo)
-    sub.add_parser("dashboard", help="write reports/dashboard.html").set_defaults(func=not_built)
+    sub.add_parser("dashboard", help="write reports/dashboard.html from the demo database").set_defaults(
+        func=cmd_dashboard)
     poll = sub.add_parser("poll", help="one live polling round (optional)")
     poll.add_argument("--live", action="store_true", required=True)
     poll.set_defaults(func=not_built)
