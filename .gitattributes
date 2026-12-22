@@ -1,0 +1,3 @@
+# Keep fixture bytes identical on every OS. Line-ending conversion would change
+# byte counts and break the metrics test.
+data/sample_feeds/** -text
