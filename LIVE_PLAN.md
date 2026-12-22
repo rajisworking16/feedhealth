@@ -65,7 +65,8 @@ for approval before the draw. The rules above do not change to fit them.
 - **Pairs.** Bytes are compared only for feed-rounds where both arms got a
   complete, valid response: 200 or 304 in the conditional arm, 200 in the
   naive arm. Every excluded pair is counted by arm and reason (timeout, HTTP
-  status, over the 10 MB cap, connection error).
+  status, over the 10 MB cap, over the 120 s total time limit, invalid URL,
+  connection error, unexpected error).
 - **Groups.** Every live measure is reported for active and dormant
   separately. They are never pooled. The headline savings number comes from
   the active group only.

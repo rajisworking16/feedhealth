@@ -59,6 +59,12 @@ class ResponseTooLarge(Exception):
         self.bytes_downloaded = bytes_downloaded
 
 
+class TimeLimitExceeded(Exception):
+    def __init__(self, bytes_downloaded):
+        super().__init__("request over its total time limit")
+        self.bytes_downloaded = bytes_downloaded
+
+
 def make_client(poller_cfg):
     # Accept-Encoding is pinned so both arms, and every machine, ask for the
     # same thing. httpx would otherwise add br or zstd if those packages exist.
@@ -69,8 +75,15 @@ def make_client(poller_cfg):
     )
 
 
-def _get_once(client, url, headers, max_bytes):
+def _get_once(client, url, headers, max_bytes, time_limit, clock=time.monotonic):
+    """One request. The total time limit is checked when headers arrive and after
+    each body chunk, so a request can run past it by at most one read timeout.
+    A server that drips its headers is bounded only by the read timeout per read.
+    """
+    deadline = clock() + time_limit
     with client.stream("GET", url, headers=headers) as resp:
+        if clock() > deadline:
+            raise TimeLimitExceeded(0)
         declared = resp.headers.get("Content-Length")
         if declared and declared.isdigit() and int(declared) > max_bytes:
             raise ResponseTooLarge(0)
@@ -79,6 +92,8 @@ def _get_once(client, url, headers, max_bytes):
             size += len(chunk)
             if size > max_bytes:
                 raise ResponseTooLarge(resp.num_bytes_downloaded)
+            if clock() > deadline:
+                raise TimeLimitExceeded(resp.num_bytes_downloaded)
             chunks.append(chunk)
         return resp.status_code, b"".join(chunks), resp.headers, resp.num_bytes_downloaded
 
@@ -123,7 +138,8 @@ def fetch(client, url, etag, last_modified, poller_cfg, sleep=time.sleep):
         attempts += 1
         wait = None
         try:
-            status, body, resp_headers, nbytes = _get_once(client, url, headers, poller_cfg.max_response_bytes)
+            status, body, resp_headers, nbytes = _get_once(client, url, headers, poller_cfg.max_response_bytes,
+                                                           poller_cfg.request_time_limit_seconds)
             total_bytes += nbytes
         except httpx.TimeoutException:
             status, error = None, "TIMEOUT"
@@ -131,6 +147,10 @@ def fetch(client, url, etag, last_modified, poller_cfg, sleep=time.sleep):
         except ResponseTooLarge as e:
             total_bytes += e.bytes_downloaded
             return _failed(url, headers, None, total_bytes, attempts, "TOO_LARGE")
+        except TimeLimitExceeded as e:
+            # Not retried: a host this slow would most likely use the limit again.
+            total_bytes += e.bytes_downloaded
+            return _failed(url, headers, None, total_bytes, attempts, "TOTAL_TIME_LIMIT")
         except URL_ERRORS:
             # Also covers a redirect to a URL that can't be requested.
             return _failed(url, headers, None, total_bytes, attempts, INVALID_URL)

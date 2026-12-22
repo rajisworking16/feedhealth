@@ -27,6 +27,9 @@ class Route:
     fail_times: int | None = None
     retry_after: str | None = None
     delay_seconds: float = 0.0
+    # If set, the body is sent one byte at a time with this many seconds
+    # between bytes: a slow drip that never trips a per-read timeout.
+    drip_seconds: float | None = None
     hits: int = 0
 
 
@@ -125,17 +128,26 @@ class FixtureServer:
         if not_modified(route, req.headers):
             self._send(req, 304, b"", validators)
             return
-        self._send(req, 200, route.body, {"Content-Type": route.content_type, **validators})
+        self._send(req, 200, route.body, {"Content-Type": route.content_type, **validators}, route.drip_seconds)
 
     @staticmethod
-    def _send(req, status, body, headers):
+    def _send(req, status, body, headers, drip_seconds=None):
         req.send_response(status)
         for name, value in headers.items():
             req.send_header(name, value)
         req.send_header("Content-Length", str(len(body)))
         req.end_headers()
-        if body:
-            req.wfile.write(body)
+        try:
+            if drip_seconds is None:
+                if body:
+                    req.wfile.write(body)
+                return
+            for i in range(len(body)):
+                req.wfile.write(body[i:i + 1])
+                req.wfile.flush()
+                time.sleep(drip_seconds)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the client gave up (size cap, time limit); nothing to do
 
 
 def load_manifest(feeds_dir):

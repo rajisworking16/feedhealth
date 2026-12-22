@@ -36,6 +36,7 @@ class QuarantineConfig:
 @dataclass(frozen=True)
 class PollerConfig:
     timeout_seconds: float
+    request_time_limit_seconds: float
     max_response_bytes: int
     max_retries: int
     backoff_seconds: float

@@ -30,7 +30,11 @@ max_quarantined_episodes = 0
 structure_missing_share = 0.5
 
 [poller]
+# httpx timeouts: connect, and each read or write. A server that sends a byte
+# every few seconds never trips them, so there is also a total limit.
 timeout_seconds = 10.0
+# One request, from sending it to the last body byte. Not retried.
+request_time_limit_seconds = 120.0
 max_response_bytes = 10000000
 max_retries = 2
 backoff_seconds = 2.0

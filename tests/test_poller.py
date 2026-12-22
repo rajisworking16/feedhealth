@@ -127,6 +127,37 @@ def test_oversized_response_is_refused(server):
     assert (r.outcome, r.error) == ("FETCH_FAILED", "TOO_LARGE")
 
 
+def test_slow_drip_hits_the_total_time_limit_without_retry(server):
+    import time
+    from dataclasses import replace
+
+    # Each byte arrives well inside the 10 s read timeout; only the total limit stops it.
+    cfg = replace(CFG.poller, request_time_limit_seconds=0.5)
+    server.set_routes({"/f": Route(body=b"x" * 60, drip_seconds=0.05)})  # 3 s in all
+    sleeps = Sleeps()
+    with poller.make_client(cfg) as c:
+        started = time.monotonic()
+        r = poller.fetch(c, server.url("/f"), None, None, cfg, sleep=sleeps)
+        took = time.monotonic() - started
+    assert (r.outcome, r.error, r.attempts) == ("FETCH_FAILED", "TOTAL_TIME_LIMIT", 1)
+    assert 0 < r.bytes_downloaded < 60
+    assert sleeps.calls == [] and took < 1.5
+
+
+def test_slow_drip_inside_the_limit_is_fine(server):
+    from dataclasses import replace
+
+    cfg = replace(CFG.poller, request_time_limit_seconds=5.0)
+    server.set_routes({"/f": Route(body=b"x" * 10, drip_seconds=0.05)})
+    with poller.make_client(cfg) as c:
+        r = poller.fetch(c, server.url("/f"), None, None, cfg, sleep=Sleeps())
+    assert (r.outcome, r.body) == ("OK", b"x" * 10)
+
+
+def test_total_time_limit_is_120_seconds():
+    assert CFG.poller.request_time_limit_seconds == 120
+
+
 def test_user_agent_is_sent(server, client):
     server.set_routes({"/f": Route(body=b"x")})
     fetch(client, server, "/f")

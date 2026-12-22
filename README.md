@@ -177,7 +177,8 @@ calls, not values learned from data.
 | `health.recent_window_days` | <!-- c:health.recent_window_days -->180<!-- /c --> | Breaks and GUID churn count only inside this many days before `as_of` |
 | `decide.max_quarantined_episodes` | <!-- c:decide.max_quarantined_episodes -->0<!-- /c --> | PROMOTE allows at most this many quarantined episodes in the last accepted payload |
 | `quarantine.structure_missing_share` | <!-- c:quarantine.structure_missing_share -->0.5<!-- /c --> | A required field missing from more than this share of items is STRUCTURE_CHANGED |
-| `poller.timeout_seconds` | <!-- c:poller.timeout_seconds -->10.0<!-- /c --> | Per request |
+| `poller.timeout_seconds` | <!-- c:poller.timeout_seconds -->10.0<!-- /c --> | Connect, and each read or write |
+| `poller.request_time_limit_seconds` | <!-- c:poller.request_time_limit_seconds -->120.0<!-- /c --> | Whole request, so a slow drip can't run on; not retried |
 | `poller.max_response_bytes` | <!-- c:poller.max_response_bytes -->10000000<!-- /c --> | Larger payloads are refused |
 | `poller.max_retries` | <!-- c:poller.max_retries -->2<!-- /c --> | Retries on timeouts, connection errors, 429, 500, 502, 503 and 504 |
 | `poller.backoff_seconds` | <!-- c:poller.backoff_seconds -->2.0<!-- /c --> | Base backoff between retries |
@@ -303,6 +304,10 @@ python -m fh dashboard --live                            # per-feed table, kept 
   PROMOTE for <!-- c:health.recent_window_days -->180<!-- /c --> days, even if
   the cause was a one-off host migration. A judgement call, set in
   `config.toml`.
+- **Total time limit.** <!-- c:poller.request_time_limit_seconds -->120.0<!-- /c --> seconds per
+  request, checked when headers arrive and after each body chunk. A request
+  can run past it by up to one read timeout, and a server that drips its
+  headers is bounded only by the read timeout per read.
 - **Thresholds are judgement calls**, not learned from data.
 - **RSS only.** An Atom feed is quarantined: UNPARSEABLE if it is the first
   payload seen, STRUCTURE_CHANGED if the feed was RSS before.
