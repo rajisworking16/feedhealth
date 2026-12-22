@@ -36,7 +36,10 @@ def test_only_example_domains_are_used():
 
     for path in list(FEEDS.iterdir()) + list((ROOT / "data").glob("catalogue_sample_*.json")):
         if path.is_file():
-            for host in re.findall(r"https?://([^/\"'?<>\s]+)", path.read_text()):
+            # Namespace URIs such as xmlns:itunes are fixed identifiers from the
+            # format spec, not hosts anything fetches, so they are skipped.
+            text = re.sub(r'xmlns(:\w+)?="[^"]*"', "", path.read_text())
+            for host in re.findall(r"https?://([^/\"'?<>\s]+)", text):
                 assert host.endswith(".example"), f"{path.name}: {host}"
 
 
