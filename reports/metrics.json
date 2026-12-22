@@ -1,0 +1,71 @@
+{
+  "demo": {
+    "bytes_conditional": 75266,
+    "bytes_conditional_after_first_round": 30129,
+    "bytes_naive": 134888,
+    "bytes_naive_after_first_round": 89751,
+    "bytes_note": "response body bytes on the wire, before decompression; headers excluded",
+    "bytes_saved_share": 0.442,
+    "bytes_saved_share_after_first_round": 0.6643,
+    "decisions_as_of": "2026-12-03T12:00:00Z",
+    "decisions_by_outcome": {
+      "DROP": 1,
+      "NOT_RATED": 5,
+      "PROMOTE": 4,
+      "RENEW": 4
+    },
+    "feeds_polled": 14,
+    "feeds_sending_no_validators": 1,
+    "fetch_failed": 3,
+    "first_as_of": "2026-12-01T12:00:00Z",
+    "hit_rate_of_all_requests": 0.4286,
+    "hit_rate_of_requests_with_validator": 0.75,
+    "kept_from_promote_only_by_quarantined_episodes": 1,
+    "label": "demo",
+    "last_as_of": "2026-12-03T12:00:00Z",
+    "not_modified_304": 18,
+    "not_rated_reasons": {
+      "FETCH_FAILED": 1,
+      "QUARANTINED": 2,
+      "SHORT_HISTORY": 1,
+      "SHOW_COMPLETE": 1
+    },
+    "note": "Synthetic fixtures. These numbers depend on which fixtures change between rounds, so they show the pipeline working and are not a result.",
+    "parses_skipped": 18,
+    "quarantine_rows_by_reason": {
+      "BAD_DATE": 1,
+      "DUPLICATE_GUID": 2,
+      "MISSING_ENCLOSURE": 1,
+      "MISSING_GUID": 1,
+      "STRUCTURE_CHANGED": 1,
+      "UNPARSEABLE": 1
+    },
+    "requests_conditional": 42,
+    "requests_naive": 42,
+    "requests_with_validator": 24,
+    "rounds": 3,
+    "same_body_200_despite_validator": 2,
+    "sla_breaches_by_feed": {
+      "dead": {
+        "DEAD": [
+          1,
+          2,
+          3
+        ]
+      },
+      "stale": {
+        "STALE": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    "watch_flags": {
+      "CADENCE_BREAK": 1,
+      "EPISODES_QUARANTINED": 1,
+      "GUID_CHURN": 1,
+      "STALE": 1
+    }
+  }
+}

@@ -38,6 +38,17 @@ def cmd_dashboard(args):
     return 0
 
 
+def cmd_metrics(args):
+    from fh import metrics
+
+    if args.live:
+        print("Live metrics come from the live run, which is not built yet (Gate 3).")
+        return 2
+    path = metrics.write_json(metrics.demo_metrics(), metrics.DEMO_METRICS)
+    print(f"Wrote {path.relative_to(metrics.ROOT)} (demo: synthetic feeds, not a result)")
+    return 0
+
+
 def not_built(args):
     print(f"'{args.command}' is not built yet.")
     return 2
@@ -54,7 +65,7 @@ def main(argv=None):
     poll.set_defaults(func=not_built)
     metrics = sub.add_parser("metrics", help="write the metrics files")
     metrics.add_argument("--live", action="store_true")
-    metrics.set_defaults(func=not_built)
+    metrics.set_defaults(func=cmd_metrics)
     args = parser.parse_args(argv)
     return args.func(args)
 

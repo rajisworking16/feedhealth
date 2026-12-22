@@ -1,9 +1,17 @@
-"""Turn stored poll logs into the numbers the README reports.
+"""Turn stored poll logs, health and decisions into the numbers the README reports.
 
 Conditional GET saves bytes and parsing. It does not reduce the number of
 requests: both arms send one request per feed per round. So nothing here
 reports "request savings".
 """
+
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DEMO_METRICS = ROOT / "reports" / "metrics.json"
+LIVE_METRICS = ROOT / "reports" / "metrics_live.json"
 
 
 def _ratio(numerator, denominator):
@@ -61,3 +69,108 @@ def measure_savings(con):
         "same_body_200_despite_validator": same_body,
         "bytes_note": "response body bytes on the wire, before decompression; headers excluded",
     }
+
+
+def quarantine_counts(con):
+    """Quarantine rows written over all rounds, by primary reason.
+
+    A feed that stays quarantined through a 304 writes no new row, so this
+    counts payloads and items sent to quarantine, not feeds or rounds.
+    """
+    rows = con.execute("SELECT reason, COUNT(*) FROM quarantine GROUP BY reason ORDER BY reason").fetchall()
+    return dict(rows)
+
+
+def sla_breaches(con):
+    """Feeds that were STALE or DEAD, with the rounds it happened in.
+
+    Only current history counts. A quarantined feed or a failed fetch is never
+    called stale or dead on data from before it.
+    """
+    rows = con.execute("""
+        SELECT h.feed_id, h.freshness, p.round FROM health h JOIN poll_log p USING (run_id, feed_id)
+        WHERE h.freshness IN ('STALE', 'DEAD') AND h.history_basis = 'current'
+        ORDER BY h.feed_id, p.round
+    """).fetchall()
+    out = {}
+    for feed_id, state, round_no in rows:
+        out.setdefault(feed_id, {}).setdefault(state, []).append(round_no)
+    return out
+
+
+def decision_counts(con, run_id):
+    rows = con.execute("SELECT outcome, flags FROM decisions WHERE run_id = ?", [run_id]).fetchall()
+    outcomes = {o: 0 for o in ("PROMOTE", "RENEW", "DROP", "NOT_RATED")}
+    watch, not_rated = {}, {}
+    only_quarantined = 0
+    for outcome, flags in rows:
+        outcomes[outcome] += 1
+        flags = flags.split(",") if flags else []
+        target = watch if outcome == "RENEW" else not_rated if outcome == "NOT_RATED" else None
+        if target is not None:
+            for flag in flags:
+                target[flag] = target.get(flag, 0) + 1
+        # Feeds that would be PROMOTE but for max_quarantined_episodes alone.
+        if outcome == "RENEW" and flags == ["EPISODES_QUARANTINED"]:
+            only_quarantined += 1
+    return {
+        "decisions_by_outcome": outcomes,
+        "watch_flags": dict(sorted(watch.items())),
+        "not_rated_reasons": dict(sorted(not_rated.items())),
+        "kept_from_promote_only_by_quarantined_episodes": only_quarantined,
+    }
+
+
+def collect(con, rounds, label):
+    """Every reported measure for one database. rounds is [{round, run_id, as_of}]."""
+    last = rounds[-1]
+    feeds_polled = con.execute("SELECT COUNT(DISTINCT feed_id) FROM poll_log").fetchone()[0]
+    return {
+        "label": label,
+        "rounds": len(rounds),
+        "first_as_of": rounds[0]["as_of"],
+        "last_as_of": last["as_of"],
+        "feeds_polled": feeds_polled,
+        **measure_savings(con),
+        "quarantine_rows_by_reason": quarantine_counts(con),
+        "sla_breaches_by_feed": sla_breaches(con),
+        "decisions_as_of": last["as_of"],
+        **decision_counts(con, last["run_id"]),
+    }
+
+
+def write_json(data, path):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # sort_keys and a fixed indent: the same data always gives the same bytes.
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def demo_metrics(db_path=None):
+    from fh.demo import DEMO_DB, run_demo
+
+    con, manifest = run_demo(db_path or DEMO_DB)
+    data = collect(con, manifest["rounds"], "demo")
+    data["note"] = ("Synthetic fixtures. These numbers depend on which fixtures change between rounds, "
+                    "so they show the pipeline working and are not a result.")
+    return {"demo": data}
+
+
+def lookup(metrics, key):
+    """metrics['demo']['feeds_polled'] for key 'demo.feeds_polled'."""
+    value = metrics
+    for part in key.split("."):
+        value = value[part]
+    return value
+
+
+def fmt(key, value):
+    """How a metric is written in the README. The README test uses this too."""
+    if value is None:
+        return "n/a"
+    if isinstance(value, float) and ("share" in key or "hit_rate" in key):
+        return f"{value * 100:.1f}%"
+    if isinstance(value, int) and not isinstance(value, bool):
+        return f"{value:,}"
+    return str(value)
