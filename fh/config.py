@@ -44,11 +44,26 @@ class PollerConfig:
 
 
 @dataclass(frozen=True)
+class LiveConfig:
+    seed: int
+    active_days: float
+    active_count: int
+    dormant_count: int
+    start_local: str
+    interval_hours: float
+    rounds: int
+    late_tolerance_hours: float
+    min_complete_rounds: int
+    data_dir: str
+
+
+@dataclass(frozen=True)
 class Config:
     health: HealthConfig
     decide: DecideConfig
     quarantine: QuarantineConfig
     poller: PollerConfig
+    live: LiveConfig
     host_delay_seconds: dict  # pacing mode name -> seconds between requests to one host
 
 
@@ -60,6 +75,7 @@ def load_config(path=DEFAULT_PATH):
         decide=DecideConfig(**raw["decide"]),
         quarantine=QuarantineConfig(**raw["quarantine"]),
         poller=PollerConfig(**raw["poller"]),
+        live=LiveConfig(**raw["live"]),
         host_delay_seconds={
             mode: values["host_delay_seconds"] for mode, values in raw["pacing"].items()
         },

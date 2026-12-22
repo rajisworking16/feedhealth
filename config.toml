@@ -43,3 +43,22 @@ host_delay_seconds = 0.0
 
 [pacing.live]
 host_delay_seconds = 5.0
+
+[live]
+# The live run. Fixed before the sample is drawn; LIVE_PLAN.md explains each rule.
+# Random seed for the draw. Chosen before the start date moved; kept on purpose.
+seed = 20270104
+# A feed is active if its newest episode is within this many days before the dump's date.
+active_days = 90
+active_count = 80
+dormant_count = 20
+# Round 1, in the polling machine's local time. Stored and reported in UTC.
+start_local = "2027-01-11T00:00"
+interval_hours = 6
+rounds = 12
+# A round that starts more than this late is recorded as missed, never run.
+late_tolerance_hours = 3
+# Fewer completed rounds than this: the run is incomplete and gets no headline.
+min_complete_rounds = 9
+# Live database, sample and logs. Git-ignored.
+data_dir = "data/live"
