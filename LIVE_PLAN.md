@@ -59,7 +59,9 @@ for approval before the draw. The rules above do not change to fit them.
   6 hours: 12 rounds, ending 2027-01-13 18:00 local.
 - Each round runs both arms. The arm that goes first alternates: odd rounds
   conditional first, even rounds naive first. For each feed, its two requests
-  are sent back to back.
+  are sent back to back. Odd rounds fall at 00:00 and 12:00 local and even
+  rounds at 06:00 and 18:00, so arm order and time of day can't be
+  separated. The order follows the round number even after a missed round.
 - **Late and missed rounds.** A round may start up to `late_tolerance_hours`
   (3) after its planned time; it then runs with its real start time as
   `as_of`, and the delay is recorded. A round not started by then is recorded

@@ -253,6 +253,11 @@ drawn; see [LIVE_PLAN.md](LIVE_PLAN.md).
   the run is reported as incomplete. Rounds from two runs are never combined.
 - **Bytes over valid pairs.** Bytes are compared only where both arms got a
   complete, valid response; excluded pairs are counted by reason.
+- **Arm order and time of day are tied.** Odd rounds send the conditional
+  request first and even rounds the naive one. Odd rounds fall at 00:00 and
+  12:00 local, even rounds at 06:00 and 18:00, so any effect of arm order
+  can't be separated from time of day. `metrics_live.json` lists the first
+  arm and planned time for every round.
 - **Counts only.** No show names, feed URLs or per-feed results are published.
 - **Holiday gaps.** Breaks and churn count over a <!-- c:health.recent_window_days -->180<!-- /c -->-day window, so a
   holiday break in late December can still show up as a cadence break in
@@ -262,7 +267,8 @@ Until `reports/metrics_live.json` exists, a test keeps live numbers out of
 this README.
 
 Commands for the live run (they read `config.toml` and keep their data in the
-git-ignored `data/live/`):
+git-ignored `data/live/`). The operating steps, including keeping the Mac
+awake, are in [LIVE_RUNBOOK.md](LIVE_RUNBOOK.md).
 
 ```bash
 python -m fh sample --dump PATH --schema                 # show the dump's columns and the mapping

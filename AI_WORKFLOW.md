@@ -192,3 +192,54 @@ requests. Two limits of the rehearsal: it used a 20-second `StartInterval`
 trigger, not the calendar trigger the real job uses, and the arm order
 follows the round number, so with round 4 missed, rounds 3 and 5 both sent
 the conditional request first.
+
+## Gate 3 review: bugs found by outside review
+
+The owner reviewed the Gate 3 work before accepting the rehearsal. These bugs
+were caught by that outside review, not by the tests or by the rehearsal.
+The tests passed and the rehearsal ran clean with every one of them in the
+code. Each fix went in with a test that failed first.
+
+- **A bad URL could end a round.** `fetch()` raised on URLs that httpx or
+  `urlsplit` can't handle: an unclosed `[`, an out-of-range port, IDNA
+  errors, control characters. The host pacer raised on an unclosed `[`
+  before `fetch()` even ran, so live pacing made it worse. One such URL in
+  the sample would have stopped the round for every feed after it. Now
+  FETCH_FAILED with INVALID_URL, and any other error on one feed is recorded
+  as UNEXPECTED_ERROR and the round goes on. Since the round now catches
+  every exception, the test network guard also fails a test at teardown if
+  it blocked anything, so a swallowed block can't pass quietly.
+- **An unparseable URL could stop the draw.** `normalize_url()` raised on
+  the same kind of URL, which would have ended `fh sample` on one bad row
+  in the dump. It now keys on the raw URL and counts these.
+- **Missed rounds were undercounted.** A round counted as missed only if a
+  later poll recorded it. If the Mac slept through the end of the run, the
+  metrics would have reported fewer misses than happened, and could call
+  the run complete while rounds were still due. Metrics now take the
+  current time and give every planned round a status.
+- **No total time limit.** httpx's timeout is per read, so a server sending
+  a byte every few seconds could hold the round as long as it liked. Added
+  a 120-second limit per request, its own failure reason, tested with a
+  slow-drip server. It is checked between chunks; the README states what
+  it doesn't cover.
+- **A rule that let broken dates in.** Any newest episode after the dump
+  date counted as active, however far ahead. Corrected before the draw to
+  at most 1 day after, in its own commit, with LIVE_PLAN.md recording the
+  change.
+- **The runbook was wrong in five places.** It said to boot the job out
+  after the last planned time rather than after round 12 was settled; its
+  `caffeinate` time was too short for round 12's late limit; it implied the
+  log shows local times, when it shows UTC; and it left out freezing the
+  checkout and turning off automatic macOS updates. The corrected steps are
+  in LIVE_RUNBOOK.md, with a real sleep test on January 9.
+
+Found while fixing these, not by the review:
+- The launchd job's output was block-buffered, so a round killed partway
+  would have left nothing in the log. The job now runs `python -u`, with the
+  first tests for the plist generator.
+- `fh sample` printed pool sizes only after drawing, but the agreed order is
+  mapping, then pool sizes, then the draw. Added `--counts`.
+
+Why the rehearsal missed them: it used the fixture server's well-formed
+URLs, fast responses, and a schedule where a poll call always ran after
+each round. None of these bugs show up under those conditions.
