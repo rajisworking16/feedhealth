@@ -216,7 +216,7 @@ def test_churn_window_boundary(demo):
 
 def test_demo_twice_gives_identical_tables(tmp_path):
     tables = ["feeds", "catalogue_changes", "feed_state", "episodes", "episode_guids", "guid_churn",
-              "quarantine", "health"]
+              "quarantine", "health", "decisions"]
 
     def dump(con):
         return {t: con.execute(f"SELECT * FROM {t} ORDER BY ALL").fetchall() for t in tables}
