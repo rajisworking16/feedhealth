@@ -1,0 +1,195 @@
+"""The live run's schedule, rounds and metrics, against the local fixture server only."""
+
+import json
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from fh import live, poller
+from fh.config import load_config
+from fh.fixture_server import FixtureServer, Route
+from helpers import weekly
+
+BASE = load_config()
+UTC = timezone.utc
+HOUR = timedelta(hours=1)
+
+
+# ---- schedule ----
+
+def test_planned_times_follow_local_start_every_six_hours():
+    tz = ZoneInfo("Europe/Berlin")  # any fixed zone; the run uses the machine's own
+    planned = live.planned_times(BASE.live, tz)
+    assert len(planned) == 12
+    assert planned[0] == datetime(2027, 1, 10, 23, tzinfo=UTC)  # 2027-01-11 00:00 in UTC+1
+    assert all(b - a == 6 * HOUR for a, b in zip(planned, planned[1:]))
+    assert planned[-1].astimezone(tz) == datetime(2027, 1, 13, 18, tzinfo=tz)
+
+
+PLANNED = [datetime(2027, 1, 11, tzinfo=UTC) + 6 * HOUR * i for i in range(12)]
+TOL = 3 * HOUR
+
+
+def test_nothing_before_round_one():
+    assert live.resolve(PLANNED[0] - timedelta(seconds=1), PLANNED, {}, TOL) == ([], None, "before round 1")
+
+
+def test_on_time_and_late_rounds_run():
+    assert live.resolve(PLANNED[0], PLANNED, {}, TOL)[1] == 1
+    assert live.resolve(PLANNED[0] + TOL, PLANNED, {}, TOL)[1] == 1  # the limit itself is still in time
+
+
+def test_past_the_late_limit_is_missed_not_run():
+    missed, run, _ = live.resolve(PLANNED[0] + TOL + timedelta(seconds=1), PLANNED, {}, TOL)
+    assert (missed, run) == ([1], None)
+
+
+def test_earlier_unrun_rounds_are_marked_missed_never_filled_in():
+    # Asleep from before round 2 until just after round 4.
+    missed, run, _ = live.resolve(PLANNED[3] + HOUR, PLANNED, {1: "done"}, TOL)
+    assert (missed, run) == ([2, 3], 4)
+
+
+def test_a_round_runs_once():
+    assert live.resolve(PLANNED[0] + HOUR, PLANNED, {1: "done"}, TOL)[1] is None
+    assert live.resolve(PLANNED[0] + HOUR, PLANNED, {1: "started"}, TOL)[1] is None
+
+
+def test_nothing_after_the_last_round():
+    statuses = {n: "done" for n in range(1, 13)}
+    assert live.resolve(PLANNED[-1] + 30 * HOUR, PLANNED, statuses, TOL)[1] is None
+
+
+# ---- rounds end to end, local server only ----
+
+def write_sample(path, feeds):
+    sample = {"dump": {"file": "test.db", "sha256": "0" * 64, "date": "2027-01-05"}, "seed": 1,
+              "counts": {"active_pool": 3, "dormant_pool": 2}, "feeds": feeds}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sample))
+
+
+@pytest.fixture
+def run(tmp_path):
+    cfg = replace(BASE, host_delay_seconds={"live": 0, "demo": 0},
+                  live=replace(BASE.live, data_dir=str(tmp_path / "live"), start_local="2027-01-11T00:00",
+                               rounds=6, min_complete_rounds=4))
+    with FixtureServer() as server, poller.make_client(cfg.poller) as client:
+        server.set_routes({
+            "/a1": Route(body=weekly(8), etag='"a1"'),
+            "/a2": Route(body=weekly(8)),
+            "/a3": Route(body=b"<html>not a feed</html>"),
+            "/d1": Route(body=weekly(8), etag='"d1"'),
+            "/d2": Route(status=404),
+        })
+        feeds = [{"feed_id": f, "url": server.url(f"/{f}"), "group": "active" if f.startswith("a") else "dormant"}
+                 for f in ("a1", "a2", "a3", "d1", "d2")]
+        write_sample(tmp_path / "live" / "sample.json", feeds)
+
+        def call(now):
+            return live.poll_once(cfg, tmp_path, now, UTC, client=client, log=lambda *_: None)
+
+        yield cfg, tmp_path, call
+
+
+def db(cfg, root):
+    return live.connect(live.paths(root, cfg.live)["db"])
+
+
+def test_rounds_late_and_missed_end_to_end(run):
+    cfg, root, call = run
+    planned = live.planned_times(cfg.live, UTC)
+    assert call(planned[0] - HOUR) == "before round 1"
+    assert call(planned[0] + timedelta(minutes=1)) == "ran round 1"
+    assert call(planned[0] + timedelta(minutes=2)) == "round 1 already done"
+    assert call(planned[1] + 2 * HOUR) == "ran round 2"                       # late, inside the limit
+    assert call(planned[2] + 4 * HOUR) == "round 3 is past the late limit"    # missed
+    assert call(planned[4] + timedelta(minutes=5)) == "ran round 5"           # round 4 slept through
+    con = db(cfg, root)
+    rows = con.execute("SELECT round, status, first_arm FROM live_rounds ORDER BY round").fetchall()
+    assert rows == [(1, "done", "conditional"), (2, "done", "naive"), (3, "missed", None),
+                    (4, "missed", None), (5, "done", "conditional")]
+    # Missed rounds sent nothing.
+    assert con.execute("SELECT DISTINCT run_id FROM poll_log ORDER BY 1").fetchall() == [
+        ("live-r01",), ("live-r02",), ("live-r05",)]
+    # as_of is the real start time, not the planned one.
+    as_of = con.execute("SELECT DISTINCT as_of FROM poll_log WHERE run_id = 'live-r02'").fetchone()[0]
+    assert as_of == (planned[1] + 2 * HOUR).replace(tzinfo=None)
+
+
+def test_a_different_sample_is_refused(run):
+    cfg, root, call = run
+    planned = live.planned_times(cfg.live, UTC)
+    call(planned[0])
+    path = live.paths(root, cfg.live)["sample"]
+    sample = json.loads(path.read_text())
+    sample["feeds"][0]["url"] += "?other"
+    path.write_text(json.dumps(sample))
+    with pytest.raises(RuntimeError, match="different sample"):
+        call(planned[1])
+
+
+def finish(run, rounds):
+    cfg, root, call = run
+    planned = live.planned_times(cfg.live, UTC)
+    for n in rounds:
+        call(planned[n - 1] + timedelta(minutes=1))
+    return db(cfg, root), cfg
+
+
+def test_groups_are_measured_apart_and_never_pooled(run):
+    con, cfg = finish(run, [1, 2, 3, 4])
+    m = live.live_metrics(con, cfg, UTC)["live"]
+    assert m["active"]["feeds_polled"] == 3 and m["dormant"]["feeds_polled"] == 2
+    assert m["active"]["requests_conditional"] == 12 and m["dormant"]["requests_conditional"] == 8
+    assert m["dormant"]["byte_pairs_excluded_by_reason"] == {"conditional HTTP_404": 4, "naive HTTP_404": 4}
+    # a3 sends no validator, so each round's 200 is a new payload, quarantined again.
+    assert m["active"]["quarantine_rows_by_reason"] == {"UNPARSEABLE": 4}
+    assert "sla_breaches" in m["active"] and "sla_breaches_by_feed" not in m["active"]
+    assert m["run"]["feeds_by_group"] == {"active": 3, "dormant": 2}
+
+
+def test_headline_comes_from_the_active_group_only_when_enough_rounds_finish(run):
+    con, cfg = finish(run, [1, 2, 3, 4])
+    m = live.live_metrics(con, cfg, UTC)["live"]
+    assert m["run"]["status"] == "complete"
+    assert m["headline"]["group"] == "active"
+    assert m["headline"]["bytes_saved_share"] == m["active"]["bytes_saved_share"]
+
+
+def test_too_few_rounds_is_incomplete_with_no_headline(run):
+    con, cfg = finish(run, [1, 2, 3])
+    m = live.live_metrics(con, cfg, UTC)["live"]
+    assert m["run"]["status"] == "incomplete" and not m["run"]["headline_allowed"]
+    assert m["headline"] is None
+
+
+def test_a_round_that_never_finished_is_left_out(run):
+    con, cfg = finish(run, [1, 2])
+    # Pretend round 2 crashed after its requests were logged.
+    con.execute("UPDATE live_rounds SET status = 'started' WHERE round = 2")
+    m = live.live_metrics(con, cfg, UTC)["live"]
+    assert m["run"]["rounds_completed"] == 1 and m["run"]["rounds_started_not_finished"] == 1
+    assert m["active"]["requests_conditional"] == 3
+
+
+def test_live_metrics_name_no_feed(run):
+    con, cfg = finish(run, [1, 2, 3, 4])
+    data = live.live_metrics(con, cfg, UTC)
+    live.check_no_feed_named(data, con)  # passes
+    text = json.dumps(data)
+    for feed_id, url in con.execute("SELECT feed_id, url FROM live_sample").fetchall():
+        assert url not in text
+    leaky = json.loads(text)
+    leaky["live"]["active"]["oops"] = {"a1": 1}
+    with pytest.raises(RuntimeError, match="name a sampled feed"):
+        live.check_no_feed_named(leaky, con)
+
+
+def test_run_dates_are_dates_only(run):
+    con, cfg = finish(run, [1])
+    r = live.live_metrics(con, cfg, UTC)["live"]["run"]
+    assert (r["start_date"], r["end_date"]) == ("2027-01-11", "2027-01-12")
+    assert "T" not in json.dumps({k: r[k] for k in ("start_date", "end_date", "dump_date")})

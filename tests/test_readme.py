@@ -66,6 +66,20 @@ def test_no_live_numbers_without_metrics_live_json():
     assert live == [], "README shows live numbers but reports/metrics_live.json is missing"
 
 
+def headline_problems(text, live):
+    """An incomplete live run may show only its run summary, never a measure."""
+    if live is None or live["live"]["run"]["headline_allowed"]:
+        return []
+    return [k for k, _ in metric_markers(text) if k.startswith("live.") and not k.startswith("live.run.")]
+
+
+def test_incomplete_live_run_shows_no_measures():
+    assert headline_problems(README, load(metrics.LIVE_METRICS)) == []
+    incomplete = {"live": {"run": {"headline_allowed": False}}}
+    text = "<!-- m:live.run.rounds_completed -->7<!-- /m --> <!-- m:live.headline.bytes_saved_share -->x<!-- /m -->"
+    assert headline_problems(text, incomplete) == ["live.headline.bytes_saved_share"]
+
+
 def test_live_marker_without_live_file_fails():
     text = "<!-- m:live.feeds_polled -->100<!-- /m -->"
     assert check_metrics(text, load(metrics.DEMO_METRICS), None) == ["live.feeds_polled: no metrics file for 'live'"]

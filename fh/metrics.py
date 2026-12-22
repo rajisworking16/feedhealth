@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DEMO_METRICS = ROOT / "reports" / "metrics.json"
 LIVE_METRICS = ROOT / "reports" / "metrics_live.json"
 
-IN_SCOPE = "feed_id IN (SELECT feed_id FROM metric_scope)"
+IN_SCOPE = ("feed_id IN (SELECT feed_id FROM metric_scope) "
+            "AND run_id IN (SELECT run_id FROM metric_runs)")
 
 # A feed-round's bytes are compared only when both arms got a complete, valid
 # response: 200 or 304 for the conditional arm, 200 for the naive arm.
@@ -29,13 +30,18 @@ def _ratio(numerator, denominator):
     return None if not denominator else round(numerator / denominator, 4)
 
 
-def set_scope(con, feed_ids=None):
-    """Measure only these feeds from now on. None means every polled feed."""
+def set_scope(con, feed_ids=None, run_ids=None):
+    """Measure only these feeds and runs from now on. None means every one polled."""
     con.execute("CREATE OR REPLACE TEMP TABLE metric_scope (feed_id TEXT)")
+    con.execute("CREATE OR REPLACE TEMP TABLE metric_runs (run_id TEXT)")
     if feed_ids is None:
         con.execute("INSERT INTO metric_scope SELECT DISTINCT feed_id FROM poll_log")
     else:
         con.executemany("INSERT INTO metric_scope VALUES (?)", [[f] for f in sorted(feed_ids)])
+    if run_ids is None:
+        con.execute("INSERT INTO metric_runs SELECT DISTINCT run_id FROM poll_log")
+    else:
+        con.executemany("INSERT INTO metric_runs VALUES (?)", [[r] for r in sorted(run_ids)])
 
 
 def _ensure_scope(con):
@@ -60,7 +66,7 @@ def paired_bytes(con):
                {VALID_CONDITIONAL} AS ok_c, {VALID_NAIVE} AS ok_n,
                p.status, p.outcome, p.error, n.status, n.outcome, n.error
         FROM poll_log p JOIN naive_poll_log n USING (run_id, feed_id)
-        WHERE p.{IN_SCOPE}
+        WHERE p.feed_id IN (SELECT feed_id FROM metric_scope) AND p.run_id IN (SELECT run_id FROM metric_runs)
         ORDER BY p.run_id, p.feed_id
     """).fetchall()
     first_round = min((r[0] for r in rows), default=None)
@@ -153,7 +159,8 @@ def _breach_rows(con):
     # called stale or dead on data from before it.
     return con.execute(f"""
         SELECT h.feed_id, h.freshness, p.round FROM health h JOIN poll_log p USING (run_id, feed_id)
-        WHERE h.freshness IN ('STALE', 'DEAD') AND h.history_basis = 'current' AND h.{IN_SCOPE}
+        WHERE h.freshness IN ('STALE', 'DEAD') AND h.history_basis = 'current'
+          AND h.feed_id IN (SELECT feed_id FROM metric_scope) AND h.run_id IN (SELECT run_id FROM metric_runs)
         ORDER BY h.feed_id, p.round
     """).fetchall()
 
@@ -203,9 +210,9 @@ def decision_counts(con, run_id):
     }
 
 
-def collect(con, last_run_id, feed_ids=None, per_feed=True):
-    """Every reported measure for one scope of feeds."""
-    set_scope(con, feed_ids)
+def collect(con, last_run_id, feed_ids=None, per_feed=True, run_ids=None):
+    """Every reported measure for one scope of feeds and runs."""
+    set_scope(con, feed_ids, run_ids)
     data = {
         "feeds_polled": con.execute(f"SELECT COUNT(DISTINCT feed_id) FROM poll_log WHERE {IN_SCOPE}").fetchone()[0],
         **measure_savings(con),

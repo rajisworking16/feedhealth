@@ -2,6 +2,8 @@
 
 import argparse
 import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 
 def cmd_demo(args):
@@ -22,12 +24,36 @@ def cmd_demo(args):
     return 0
 
 
+def _config(args):
+    from fh.config import DEFAULT_PATH, load_config
+
+    path = Path(args.config) if args.config else DEFAULT_PATH
+    return load_config(path), path.resolve().parent
+
+
+def _local_tz():
+    # The polling machine's local zone, read only here. Nothing in health or
+    # decide reads the clock or the zone.
+    return datetime.now().astimezone().tzinfo
+
+
 def cmd_dashboard(args):
     import duckdb
 
-    from fh import dashboard
+    from fh import dashboard, live
     from fh.demo import DEMO_DB, ROOT
 
+    if args.live:
+        cfg, root = _config(args)
+        p = live.paths(root, cfg.live)
+        if not p["db"].exists():
+            print(f"No live database at {p['db']}.")
+            return 1
+        con = duckdb.connect(str(p["db"]), read_only=True)
+        # Per-feed results stay on this machine, in the git-ignored live folder.
+        path = dashboard.write(con, p["dashboard"], "Live run: a random sample of the Podcast Index.")
+        print(f"Wrote {path}")
+        return 0
     if not DEMO_DB.exists():
         print("No demo database yet. Run: python -m fh demo")
         return 1
@@ -42,30 +68,91 @@ def cmd_metrics(args):
     from fh import metrics
 
     if args.live:
-        print("Live metrics come from the live run, which is not built yet (Gate 3).")
-        return 2
+        import duckdb
+
+        from fh import live
+
+        cfg, root = _config(args)
+        p = live.paths(root, cfg.live)
+        if not p["db"].exists():
+            print(f"No live database at {p['db']}.")
+            return 1
+        con = duckdb.connect(str(p["db"]), read_only=True)
+        data = live.live_metrics(con, cfg, _local_tz())
+        live.check_no_feed_named(data, con)
+        out = Path(args.out) if args.out else metrics.LIVE_METRICS
+        metrics.write_json(data, out)
+        run = data["live"]["run"]
+        print(f"Wrote {out}: {run['rounds_completed']} of {run['rounds_planned']} rounds done, {run['status']}")
+        if not run["headline_allowed"]:
+            print("Run is incomplete: no headline. A full rerun is the owner's decision.")
+        return 0
     path = metrics.write_json(metrics.demo_metrics(), metrics.DEMO_METRICS)
     print(f"Wrote {path.relative_to(metrics.ROOT)} (demo: synthetic feeds, not a result)")
     return 0
 
 
-def not_built(args):
-    print(f"'{args.command}' is not built yet.")
-    return 2
+def cmd_poll(args):
+    from fh import live
+
+    cfg, root = _config(args)
+    now = datetime.now(timezone.utc)
+    print(f"fh poll --live at {now.isoformat(timespec='seconds')}")
+    live.poll_once(cfg, root, now, _local_tz())
+    return 0
+
+
+def cmd_sample(args):
+    from fh import live, sample
+
+    cfg, root = _config(args)
+    if args.schema:
+        info = sample.describe(args.dump)
+        for table, cols in info["tables"].items():
+            print(f"table {table}: " + ", ".join(f"{name} {kind}" for name, kind in cols))
+        print(f"\nmapping (table {info['table']}):")
+        for rule, (col, ok) in info["mapping"].items():
+            print(f"  {rule:18} -> {col:22} {'found' if ok else 'MISSING'}")
+        return 0
+    if not args.dump_date:
+        print("--dump-date is required: the UTC date from the download's Last-Modified header.")
+        return 2
+    p = live.paths(root, cfg.live)
+    if p["sample"].exists():
+        print(f"{p['sample']} exists. One run, one sample: move it away to draw again.")
+        return 1
+    drawn = sample.make_sample(args.dump, date.fromisoformat(args.dump_date), cfg.live)
+    sample.write_sample(drawn, p["sample"])
+    for key, value in drawn["counts"].items():
+        print(f"{key:40} {value:>10,}")
+    print(f"drew {cfg.live.active_count} active and {cfg.live.dormant_count} dormant with seed {cfg.live.seed}")
+    print(f"wrote {p['sample']}")
+    return 0
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="fh", description="FeedHealth")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("demo", help="full pipeline on the sample feeds; no keys, no internet").set_defaults(func=cmd_demo)
-    sub.add_parser("dashboard", help="write reports/dashboard.html from the demo database").set_defaults(
-        func=cmd_dashboard)
-    poll = sub.add_parser("poll", help="one live polling round (optional)")
+    dash = sub.add_parser("dashboard", help="write the HTML dashboard (demo, or --live for the live run)")
+    dash.add_argument("--live", action="store_true", help="live run; written to the git-ignored live folder")
+    dash.add_argument("--config", help="config file (default: config.toml)")
+    dash.set_defaults(func=cmd_dashboard)
+    poll = sub.add_parser("poll", help="one live round, if one is due (launchd runs this)")
     poll.add_argument("--live", action="store_true", required=True)
-    poll.set_defaults(func=not_built)
-    metrics = sub.add_parser("metrics", help="write the metrics files")
+    poll.add_argument("--config", help="config file (default: config.toml)")
+    poll.set_defaults(func=cmd_poll)
+    metrics = sub.add_parser("metrics", help="write reports/metrics.json, or metrics_live.json with --live")
     metrics.add_argument("--live", action="store_true")
+    metrics.add_argument("--config", help="config file (default: config.toml)")
+    metrics.add_argument("--out", help="where to write live metrics (default: reports/metrics_live.json)")
     metrics.set_defaults(func=cmd_metrics)
+    smp = sub.add_parser("sample", help="draw the live sample from the Podcast Index dump")
+    smp.add_argument("--dump", required=True, help="path to the dump's SQLite file")
+    smp.add_argument("--dump-date", help="UTC date of the dump, YYYY-MM-DD")
+    smp.add_argument("--schema", action="store_true", help="only print the dump's columns and the mapping")
+    smp.add_argument("--config", help="config file (default: config.toml)")
+    smp.set_defaults(func=cmd_sample)
     args = parser.parse_args(argv)
     return args.func(args)
 
