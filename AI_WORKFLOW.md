@@ -92,3 +92,35 @@ Went wrong:
   flipped (`>` to `>=` and back) one at a time. All five mutations made a test
   fail. Not committed; it's a one-off check.
 - Every fixture tripped exactly its own check on the first demo run.
+
+## Gate 1 review and Phase 5: decisions and dashboard
+
+Built: decision rules with an evidence list per call (check, observed,
+threshold, dates, and whether history is current or last known), the
+previous rated call shown on NOT_RATED rows, expected decisions in the
+manifest written before `decide.py`, and a static, escaped HTML dashboard.
+
+Went wrong:
+- The owner's Gate 1 review asked three questions about state carried over
+  a 304. Tests were written for each before any fix:
+  - GUID churn after the new GUIDs are stored: already correct. Churn rows
+    keep the as_of that saw them and count until the window runs out. Tests
+    pin it.
+  - Quarantined-episode count after a 304: already carried over.
+  - An episode quarantined for a future date stayed quarantined for as long
+    as the feed returned 304, because a 304 skipped every check. Under the
+    zero-quarantine PROMOTE rule, a show with one pre-scheduled episode could
+    never be promoted. Real bug, missed by the AI in Phase 3 and Phase 4.
+    Fixed in `fix: recheck future-dated episodes after a 304`.
+  - A quarantined feed's freshness came from the last accepted payload with
+    nothing to say so, so structure_changed read as FRESH. Same gap for a
+    failed fetch. Missed by the AI; fixed in
+    `fix: label history from before quarantine as last known`.
+  Caught by the owner's review, not by the AI. Each new test was run against
+  the unfixed code first and failed (2 for the recheck, 3 for last known).
+  The failing tests went into the same commit as their fix, so no pushed
+  commit is red.
+- The recheck parses the stored payload during a 304 round, which would have
+  made `parses_skipped` overcount. Spotted while writing the fix; `poll_log`
+  now marks rechecks and the metric leaves them out.
+- Every fixture got its expected decision on the first run of `decide.py`.
