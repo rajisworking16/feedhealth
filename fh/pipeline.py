@@ -176,15 +176,33 @@ def store_naive(con, run_id, round_no, feed_id, result):
                  result.attempts, result.error])
 
 
-def poll_round(con, cfg, feeds, run_id, round_no, as_of, client, pacer, sleep=time.sleep, naive_arm=True):
-    """feeds is [(feed_id, url)]. Returns {feed_id: conditional outcome}."""
+def poll_round(con, cfg, feeds, run_id, round_no, as_of, client, pacer, sleep=time.sleep, naive_arm=True,
+               naive_first=False):
+    """feeds is [(feed_id, url)]. Returns {feed_id: conditional outcome}.
+
+    Each feed's two requests go back to back. naive_first swaps their order;
+    callers alternate it by round so neither arm always sees the host second.
+    """
     outcomes = {}
     for feed_id, url in feeds:
-        state = load_state(con, feed_id)
-        pacer.wait(url)
-        result = poller.fetch(client, url, state["etag"], state["last_modified"], cfg.poller, sleep)
-        outcomes[feed_id] = store_conditional(con, cfg, run_id, round_no, as_of, feed_id, result)
-        if naive_arm:
+        def conditional():
+            state = load_state(con, feed_id)
+            pacer.wait(url)
+            result = poller.fetch(client, url, state["etag"], state["last_modified"], cfg.poller, sleep)
+            outcomes[feed_id] = store_conditional(con, cfg, run_id, round_no, as_of, feed_id, result)
+
+        def naive():
             pacer.wait(url)
             store_naive(con, run_id, round_no, feed_id, poller.fetch(client, url, None, None, cfg.poller, sleep))
+
+        arms = [conditional, naive] if naive_arm else [conditional]
+        if naive_first and naive_arm:
+            arms.reverse()
+        for arm in arms:
+            arm()
     return outcomes
+
+
+def naive_first_for(round_no):
+    """Odd rounds send the conditional request first, even rounds the naive one."""
+    return round_no % 2 == 0

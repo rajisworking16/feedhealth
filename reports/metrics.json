@@ -1,12 +1,18 @@
 {
   "demo": {
-    "bytes_conditional": 75266,
-    "bytes_conditional_after_first_round": 30129,
-    "bytes_naive": 134888,
-    "bytes_naive_after_first_round": 89751,
-    "bytes_note": "response body bytes on the wire, before decompression; headers excluded",
-    "bytes_saved_share": 0.442,
-    "bytes_saved_share_after_first_round": 0.6643,
+    "byte_pairs_compared": 39,
+    "byte_pairs_excluded": 3,
+    "byte_pairs_excluded_by_reason": {
+      "conditional HTTP_404": 3,
+      "naive HTTP_404": 3
+    },
+    "bytes_conditional": 75251,
+    "bytes_conditional_after_first_round": 30119,
+    "bytes_naive": 134873,
+    "bytes_naive_after_first_round": 89741,
+    "bytes_note": "response body bytes on the wire, before decompression; headers excluded; only feed-rounds where both arms got a complete, valid response",
+    "bytes_saved_share": 0.4421,
+    "bytes_saved_share_after_first_round": 0.6644,
     "decisions_as_of": "2026-12-03T12:00:00Z",
     "decisions_by_outcome": {
       "DROP": 1,

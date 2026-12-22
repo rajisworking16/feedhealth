@@ -203,8 +203,10 @@ working. Source: `reports/metrics.json`, written by `python -m fh metrics`.
 | Hit rate, 304s over requests with a validator | <!-- m:demo.hit_rate_of_requests_with_validator -->75.0%<!-- /m --> |
 | Hit rate, 304s over all requests | <!-- m:demo.hit_rate_of_all_requests -->42.9%<!-- /m --> |
 | Parses skipped | <!-- m:demo.parses_skipped -->18<!-- /m --> |
-| Body bytes, conditional arm | <!-- m:demo.bytes_conditional -->75,266<!-- /m --> |
-| Body bytes, naive arm | <!-- m:demo.bytes_naive -->134,888<!-- /m --> |
+| Feed-rounds compared for bytes | <!-- m:demo.byte_pairs_compared -->39<!-- /m --> |
+| Feed-rounds left out of the byte comparison | <!-- m:demo.byte_pairs_excluded -->3<!-- /m --> |
+| Body bytes, conditional arm | <!-- m:demo.bytes_conditional -->75,251<!-- /m --> |
+| Body bytes, naive arm | <!-- m:demo.bytes_naive -->134,873<!-- /m --> |
 | Bytes saved | <!-- m:demo.bytes_saved_share -->44.2%<!-- /m --> |
 | Bytes saved, leaving out round 1 | <!-- m:demo.bytes_saved_share_after_first_round -->66.4%<!-- /m --> |
 | Feeds sending no ETag or Last-Modified | <!-- m:demo.feeds_sending_no_validators -->1<!-- /m --> |
@@ -217,7 +219,9 @@ working. Source: `reports/metrics.json`, written by `python -m fh metrics`.
 | Kept from PROMOTE only by quarantined episodes | <!-- m:demo.kept_from_promote_only_by_quarantined_episodes -->1<!-- /m --> |
 
 Bytes are response body bytes on the wire, before decompression. Headers are
-excluded. Conditional GET saves bytes and parsing; it does not reduce the
+excluded. Bytes are compared only for feed-rounds where both arms got a
+complete, valid response (200, or 304 in the conditional arm); the rest are
+counted by reason in `reports/metrics.json`. Conditional GET saves bytes and parsing; it does not reduce the
 number of requests, since both arms send one request per feed per round.
 Round 1 never has validators, so it can't save anything; the second savings
 figure leaves it out. Quarantine counts by reason and SLA breaches by feed

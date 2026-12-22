@@ -201,3 +201,43 @@ def test_two_arm_measurement(server, client):
     assert m["bytes_naive_after_first_round"] == 6000 and m["bytes_conditional_after_first_round"] == 4000
     assert m["feeds_sending_no_validators"] == 1
     assert m["same_body_200_despite_validator"] == 2
+
+
+def test_arm_order_alternates_by_round(server, client, monkeypatch):
+    order = []
+    real_cond, real_naive = pipeline.store_conditional, pipeline.store_naive
+    monkeypatch.setattr(pipeline, "store_conditional",
+                        lambda *a, **k: order.append("conditional") or real_cond(*a, **k))
+    monkeypatch.setattr(pipeline, "store_naive", lambda *a, **k: order.append("naive") or real_naive(*a, **k))
+    con = db.connect()
+    server.set_routes({"/f": Route(body=b"x", etag='"v"')})
+    feeds = [("f", server.url("/f"))]
+    for n in (1, 2, 3):
+        pipeline.poll_round(con, CFG, feeds, f"r{n}", n, AS_OF, client, poller.HostPacer(0), sleep=Sleeps(),
+                            naive_first=pipeline.naive_first_for(n))
+    assert order == ["conditional", "naive", "naive", "conditional", "conditional", "naive"]
+
+
+def test_bytes_compare_only_valid_pairs_and_count_the_rest(server, client):
+    from dataclasses import replace
+
+    from fh.metrics import set_scope
+
+    small = replace(CFG, poller=replace(CFG.poller, max_response_bytes=500))
+    con = db.connect()
+    server.set_routes({
+        "/ok": Route(body=b"y" * 100, etag='"e"'),
+        "/big": Route(body=b"z" * 2000),      # over the cap in both arms
+        "/gone": Route(status=404),
+    })
+    feeds = [(p.strip("/"), server.url(p)) for p in ["/ok", "/big", "/gone"]]
+    for n in (1, 2):
+        pipeline.poll_round(con, small, feeds, f"r{n}", n, AS_OF, client, poller.HostPacer(0), sleep=Sleeps())
+    set_scope(con)
+    m = measure_savings(con)
+    # Only /ok counts: round 1 200 vs 200, round 2 304 vs 200.
+    assert m["byte_pairs_compared"] == 2
+    assert m["bytes_naive"] == 200 and m["bytes_conditional"] == 100
+    assert m["byte_pairs_excluded"] == 4
+    assert m["byte_pairs_excluded_by_reason"] == {
+        "conditional HTTP_404": 2, "conditional TOO_LARGE": 2, "naive HTTP_404": 2, "naive TOO_LARGE": 2}

@@ -42,7 +42,8 @@ def run_demo(db_path=DEMO_DB, cfg=None):
         for r in manifest["rounds"]:
             server.set_routes(routes_for_round(manifest, FEEDS_DIR, r["round"]))
             as_of = parse_utc(r["as_of"])
-            pipeline.poll_round(con, cfg, feeds, r["run_id"], r["round"], as_of, client, pacer)
+            pipeline.poll_round(con, cfg, feeds, r["run_id"], r["round"], as_of, client, pacer,
+                                naive_first=pipeline.naive_first_for(r["round"]))
             health.evaluate_run(con, cfg, r["run_id"], as_of, feed_ids)
             decide.decide_run(con, cfg, r["run_id"])
     return con, manifest
