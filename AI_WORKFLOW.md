@@ -151,3 +151,44 @@ Went wrong:
   a macOS `sandbox-exec` profile that denies all outbound network except
   loopback, after a control request to a public site failed inside it. That
   is not the same as turning Wi-Fi off; the owner can repeat it that way.
+
+## Gate 3 preparation: live mode
+
+Built: the sampling and measurement rules and the seed, committed and pushed
+before anything was downloaded (`docs: fix live sampling and measurement
+rules before the draw`); bytes compared only over valid pairs with exclusions
+counted by reason; arm order alternating by round; `fh sample` (read-only on
+the dump, stops if a mapped column is missing or a pool is too small);
+`fh poll --live` (one round per call, late and missed rounds by rule, one run
+per database); `fh metrics --live` (groups never pooled, headline from active
+only and only after nine rounds, refuses to write if a sampled feed would be
+named); and a launchd job generator.
+
+Went wrong:
+- The first draft of the live group measures dropped unfinished rounds by
+  creating temp tables with the same names as the real ones. That works only
+  if DuckDB resolves temp tables first, which nothing checked. Replaced with an
+  explicit run scope in the metrics queries before committing. Caught on
+  review of the AI's own code.
+- A live test expected one UNPARSEABLE quarantine row for a feed polled four
+  times. That feed sends no validator, so each round is a new 200 payload and
+  is quarantined again: four rows. The test was wrong, not the code. Caught by
+  the test run.
+- The first README live section typed the plan's numbers by hand (80, 20,
+  9 of 12, 180 days). They now sit between config markers, so the README test
+  checks them. Caught on review before the commit.
+- A smoke run of `fh poll --live` with no sample created an empty live
+  database before checking for the sample. Reordered so nothing is created
+  without one; the stray files were git-ignored and were deleted.
+- Demo byte totals dropped by 15 bytes when the valid-pair rule landed: the
+  three 404 bodies are now excluded. Expected, and the README was refreshed
+  from the metrics file.
+
+Rehearsal: real launchd, against the local fixture server, with a 5-round
+schedule 3 minutes apart and a 90-second late limit. Sleep was simulated by
+unloading the job and loading it again. Rounds 1, 2 and 5 ran on time,
+round 3 ran 60 seconds late, round 4 was recorded as missed and sent no
+requests. Two limits of the rehearsal: it used a 20-second `StartInterval`
+trigger, not the calendar trigger the real job uses, and the arm order
+follows the round number, so with round 4 missed, rounds 3 and 5 both sent
+the conditional request first.
