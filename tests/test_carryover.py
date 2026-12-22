@@ -67,3 +67,38 @@ def test_quarantined_episode_count_carries_over_a_304(h):
     assert h.poll(body, etag='"e1"') == "NOT_MODIFIED"
     assert h.health()["episodes_quarantined"] == 1
     assert "EPISODES_QUARANTINED" in h.health()["checks_tripped"]
+
+
+def test_future_dated_episode_is_rechecked_once_as_of_passes_it(h):
+    # Round 1 at AS_OF sees an episode dated 36 hours ahead: BAD_DATE.
+    future = AS_OF + timedelta(hours=36)
+    body = feed(item(0, pub=future.strftime("%a, %d %b %Y %H:%M:%S GMT")), *[item(n) for n in range(1, 7)])
+    h.poll(body, etag='"f1"')
+    assert [r[2] for r in h.rows()] == ["BAD_DATE"]
+    assert h.health()["episodes_quarantined"] == 1
+
+    # Round 2, a day later: still in the future, still quarantined.
+    assert h.poll(body, etag='"f1"') == "NOT_MODIFIED"
+    assert h.health()["episodes_quarantined"] == 1
+    assert h.episode_count() == 6
+
+    # Round 3, two days later: the date has passed. The feed still returns 304,
+    # but the episode must be judged again and accepted.
+    assert h.poll(body, etag='"f1"') == "NOT_MODIFIED"
+    assert h.health()["episodes_quarantined"] == 0
+    assert h.episode_count() == 7
+    assert h.health()["last_episode_at"] == future
+    # The 304 parsed the stored payload again, so it is not a skipped parse.
+    logged = h.con.execute("SELECT run_id, rechecked FROM poll_log ORDER BY run_id").fetchall()
+    assert logged == [("r1", False), ("r2", False), ("r3", True)]
+
+
+def test_recheck_keeps_other_reasons_quarantined(h):
+    future = (AS_OF + timedelta(hours=12)).strftime("%a, %d %b %Y %H:%M:%S GMT")
+    body = feed(item(0, pub=future), item(8, pub=future, enclosure=MISSING), *[item(n) for n in range(1, 7)])
+    h.poll(body, etag='"f1"')
+    assert h.health()["episodes_quarantined"] == 2
+    h.poll(body, etag='"f1"')
+    # The one with only a future date is accepted; the one with no audio stays out.
+    assert h.health()["episodes_quarantined"] == 1
+    assert h.episode_count() == 7

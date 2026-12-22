@@ -19,11 +19,13 @@ def _bytes(con, table, skip_round=None):
 def measure_savings(con):
     """Compare the conditional arm with the naive arm over the same feeds and rounds."""
     first_round = con.execute("SELECT MIN(round) FROM poll_log").fetchone()[0]
-    requests, with_validator, not_modified, failed = con.execute("""
+    requests, with_validator, not_modified, failed, rechecked_304 = con.execute("""
         SELECT COUNT(*),
                COUNT(*) FILTER (WHERE sent_etag IS NOT NULL OR sent_last_modified IS NOT NULL),
                COUNT(*) FILTER (WHERE outcome = 'NOT_MODIFIED'),
-               COUNT(*) FILTER (WHERE outcome = 'FETCH_FAILED')
+               COUNT(*) FILTER (WHERE outcome = 'FETCH_FAILED'),
+               -- a 304 whose stored payload was parsed again for a due date recheck
+               COUNT(*) FILTER (WHERE outcome = 'NOT_MODIFIED' AND rechecked)
         FROM poll_log
     """).fetchone()
     naive_requests = con.execute("SELECT COUNT(*) FROM naive_poll_log").fetchone()[0]
@@ -48,7 +50,7 @@ def measure_savings(con):
         "fetch_failed": failed,
         "hit_rate_of_requests_with_validator": _ratio(not_modified, with_validator),
         "hit_rate_of_all_requests": _ratio(not_modified, requests),
-        "parses_skipped": not_modified,
+        "parses_skipped": not_modified - rechecked_304,
         "bytes_conditional": cond_all,
         "bytes_naive": naive_all,
         "bytes_saved_share": _ratio(naive_all - cond_all, naive_all),

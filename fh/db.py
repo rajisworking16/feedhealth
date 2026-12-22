@@ -55,7 +55,10 @@ CREATE TABLE IF NOT EXISTS feed_state (
     quarantined          BOOLEAN,
     quarantine_reason    TEXT,
     complete             BOOLEAN,  -- itunes:complete = Yes in the last accepted payload
-    episodes_quarantined INTEGER   -- bad items in the last accepted payload
+    episodes_quarantined INTEGER,  -- bad items in the last accepted payload, as of the last check
+    accepted_at          TIMESTAMP,-- as_of of the run that accepted that payload
+    accepted_body        BLOB,     -- that payload, so it can be judged again without a fetch
+    recheck_at           TIMESTAMP -- earliest future pub date in it: judge it again once as_of passes this
 );
 
 -- One row per feed per run, conditional arm. This is the real pipeline.
@@ -76,6 +79,7 @@ CREATE TABLE IF NOT EXISTS poll_log (
     same_body          BOOLEAN,   -- 200 with the same body as the last stored payload
     attempts           INTEGER,
     error              TEXT,
+    rechecked          BOOLEAN,   -- the stored payload was parsed again for a due date recheck
     PRIMARY KEY (run_id, feed_id)
 );
 
