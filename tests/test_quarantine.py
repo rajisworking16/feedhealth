@@ -4,48 +4,18 @@ from datetime import timedelta
 
 import pytest
 
-from fh import db, episodes, pipeline, poller
+from fh import episodes, poller
 from fh.config import load_config
-from fh.fixture_server import FixtureServer, Route
-from helpers import AS_OF, MISSING, feed, item, weekly
+from fh.fixture_server import FixtureServer
+from helpers import AS_OF, MISSING, Harness, feed, item, weekly
 
 CFG = load_config()
-
-
-class Harness:
-    """Serve one feed body per round through the real fixture server and pipeline."""
-
-    def __init__(self, server, client):
-        self.server, self.client = server, client
-        self.con = db.connect()
-        self.round = 0
-
-    def poll(self, body, etag=None, as_of=None):
-        self.round += 1
-        self.server.set_routes({"/f": Route(body=body, etag=etag)})
-        as_of = as_of or AS_OF + timedelta(days=self.round - 1)
-        out = pipeline.poll_round(self.con, CFG, [("f", self.server.url("/f"))], f"r{self.round}", self.round,
-                                  as_of, self.client, poller.HostPacer(0), sleep=lambda s: None,
-                                  naive_arm=False)
-        return out["f"]
-
-    def rows(self, run=None):
-        run = run or f"r{self.round}"
-        return self.con.execute(
-            "SELECT item_index, level, reason, other_reasons, guid FROM quarantine WHERE run_id = ? ORDER BY item_index",
-            [run]).fetchall()
-
-    def state(self):
-        return pipeline.load_state(self.con, "f")
-
-    def episode_count(self):
-        return self.con.execute("SELECT COUNT(*) FROM episodes").fetchone()[0]
 
 
 @pytest.fixture
 def h():
     with FixtureServer() as server, poller.make_client(CFG.poller) as client:
-        yield Harness(server, client)
+        yield Harness(server, client, CFG)
 
 
 # ---- feed level ----

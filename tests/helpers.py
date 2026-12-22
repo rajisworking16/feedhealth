@@ -2,6 +2,9 @@
 
 from datetime import datetime, timedelta, timezone
 
+from fh import db, pipeline, poller
+from fh.fixture_server import Route
+
 AS_OF = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
 
 MISSING = object()  # marker: leave this element out
@@ -37,3 +40,39 @@ def feed(*items, channel_extra=""):
 
 def weekly(count=6, **kwargs):
     return feed(*[item(n) for n in range(1, count + 1)], **kwargs)
+
+
+class Harness:
+    """Serve one feed body per round through the real fixture server and pipeline."""
+
+    def __init__(self, server, client, cfg):
+        self.server, self.client, self.cfg = server, client, cfg
+        self.con = db.connect()
+        self.round = 0
+
+    def poll(self, body, etag=None, as_of=None, status=200):
+        self.round += 1
+        self.server.set_routes({"/f": Route(body=body, etag=etag, status=status)})
+        as_of = as_of or AS_OF + timedelta(days=self.round - 1)
+        self.as_of = as_of
+        out = pipeline.poll_round(self.con, self.cfg, [("f", self.server.url("/f"))], f"r{self.round}", self.round,
+                                  as_of, self.client, poller.HostPacer(0), sleep=lambda s: None,
+                                  naive_arm=False)
+        return out["f"]
+
+    def rows(self, run=None):
+        run = run or f"r{self.round}"
+        return self.con.execute(
+            "SELECT item_index, level, reason, other_reasons, guid FROM quarantine WHERE run_id = ? ORDER BY item_index",
+            [run]).fetchall()
+
+    def state(self):
+        return pipeline.load_state(self.con, "f")
+
+    def episode_count(self):
+        return self.con.execute("SELECT COUNT(*) FROM episodes").fetchone()[0]
+
+    def health(self):
+        """Health of the feed as of the last poll."""
+        from fh import health
+        return health.evaluate_feed(self.con, self.cfg, f"r{self.round}", "f", self.as_of)
