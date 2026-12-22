@@ -241,3 +241,54 @@ def test_bytes_compare_only_valid_pairs_and_count_the_rest(server, client):
     assert m["byte_pairs_excluded"] == 4
     assert m["byte_pairs_excluded_by_reason"] == {
         "conditional HTTP_404": 2, "conditional TOO_LARGE": 2, "naive HTTP_404": 2, "naive TOO_LARGE": 2}
+
+
+# ---- bad URLs and unexpected errors never end a round ----
+
+BAD_URLS = [
+    "http://[bad/feed",          # urlsplit: Invalid IPv6 URL
+    "http://[::1/x",             # httpx: invalid port
+    "http://example.com:99999/",  # port out of range
+    "http://xn--zz.com/",        # IDNA: invalid A-label
+    "http://\u2028x.com/",       # IDNA: invalid hostname
+    "http://a\x00b.com/",        # non-printable character
+    "http:///nohost",            # no host
+    "notaurl",                   # no scheme
+    "",
+]
+
+
+@pytest.mark.parametrize("url", BAD_URLS)
+def test_bad_url_is_fetch_failed_invalid_url_without_retry(client, url):
+    sleeps = Sleeps()
+    r = poller.fetch(client, url, None, None, CFG.poller, sleep=sleeps)
+    assert (r.outcome, r.error, r.status) == ("FETCH_FAILED", "INVALID_URL", None)
+    assert sleeps.calls == []
+
+
+def test_pacer_does_not_crash_on_a_bad_url():
+    sleeps = Sleeps()
+    pacer = poller.HostPacer(5.0, clock=lambda: 0.0, sleep=sleeps)
+    pacer.wait("http://[bad/feed")
+    pacer.wait("http://[bad/feed")
+    assert sleeps.calls == [5.0]  # still paced, keyed on the raw URL
+
+
+def test_one_feed_failing_does_not_end_the_round(server, client, monkeypatch):
+    real_fetch = poller.fetch
+
+    def fetch(client, url, *args, **kwargs):
+        if url.endswith("/boom"):
+            raise KeyError("something nobody planned for")
+        return real_fetch(client, url, *args, **kwargs)
+
+    monkeypatch.setattr(poller, "fetch", fetch)
+    con = db.connect()
+    server.set_routes({"/ok": Route(body=b"x"), "/boom": Route(body=b"x")})
+    feeds = [("bad", "http://[bad/feed"), ("boom", server.url("/boom")), ("ok", server.url("/ok"))]
+    pacer = poller.HostPacer(5.0, clock=lambda: 0.0, sleep=Sleeps())  # live pacing is on
+    outcomes = pipeline.poll_round(con, CFG, feeds, "r1", 1, AS_OF, client, pacer, sleep=Sleeps())
+    assert outcomes == {"bad": "FETCH_FAILED", "boom": "FETCH_FAILED", "ok": "OK"}
+    cond = dict(con.execute("SELECT feed_id, error FROM poll_log").fetchall())
+    naive = dict(con.execute("SELECT feed_id, error FROM naive_poll_log").fetchall())
+    assert cond == naive == {"bad": "INVALID_URL", "boom": "UNEXPECTED_ERROR: KeyError", "ok": None}

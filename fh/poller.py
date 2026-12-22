@@ -39,6 +39,20 @@ class FetchResult:
         return self.sent_etag is not None or self.sent_last_modified is not None
 
 
+INVALID_URL = "INVALID_URL"
+# httpx raises InvalidURL for URLs it can't parse and UnsupportedProtocol for a
+# missing scheme or host; IDNA errors are UnicodeError, a ValueError.
+URL_ERRORS = (httpx.InvalidURL, httpx.UnsupportedProtocol, ValueError)
+
+
+def check_url(url):
+    """Raise ValueError unless url is an http(s) URL with a host and a valid port."""
+    parts = urlsplit(url)  # raises ValueError for things like an unclosed [
+    if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
+        raise ValueError("not an http(s) URL with a host")
+    parts.port  # raises ValueError if out of range
+
+
 class ResponseTooLarge(Exception):
     def __init__(self, bytes_downloaded):
         super().__init__("response over size cap")
@@ -87,12 +101,21 @@ def retry_after_seconds(value, now=None):
 
 
 def fetch(client, url, etag, last_modified, poller_cfg, sleep=time.sleep):
-    """One feed, one conditional GET, with retries. Never raises for HTTP trouble."""
+    """One feed, one conditional GET, with retries.
+
+    Never raises for HTTP trouble or a bad URL: a URL that can't be requested
+    is FETCH_FAILED with INVALID_URL, and is not retried.
+    """
     headers = {}
     if etag is not None:
         headers["If-None-Match"] = etag  # sent back exactly as received
     if last_modified is not None:
         headers["If-Modified-Since"] = last_modified
+
+    try:
+        check_url(url)
+    except ValueError:
+        return _failed(url, headers, None, 0, 0, INVALID_URL)
 
     total_bytes = 0
     attempts = 0
@@ -108,6 +131,9 @@ def fetch(client, url, etag, last_modified, poller_cfg, sleep=time.sleep):
         except ResponseTooLarge as e:
             total_bytes += e.bytes_downloaded
             return _failed(url, headers, None, total_bytes, attempts, "TOO_LARGE")
+        except URL_ERRORS:
+            # Also covers a redirect to a URL that can't be requested.
+            return _failed(url, headers, None, total_bytes, attempts, INVALID_URL)
         except httpx.HTTPError as e:
             status, error = None, f"CONNECT_ERROR: {type(e).__name__}"
             wait = poller_cfg.backoff_seconds * 2 ** (attempts - 1)
@@ -157,7 +183,10 @@ class HostPacer:
     def wait(self, url):
         if self.delay <= 0:
             return
-        host = urlsplit(url).hostname
+        try:
+            host = urlsplit(url).hostname
+        except ValueError:
+            host = url  # the fetch will fail as INVALID_URL; pace it anyway
         last = self.last_request.get(host)
         if last is not None:
             remaining = self.delay - (self.clock() - last)

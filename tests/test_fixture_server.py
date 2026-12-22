@@ -73,3 +73,9 @@ def test_network_guard_blocks_outside_hosts():
 
     with pytest.raises(NetworkBlocked):
         socket.create_connection(("93.184.215.14", 80), timeout=1)
+    # These two blocks were the point of this test; clear them so the teardown
+    # check, which catches blocks that code swallowed, doesn't fail it.
+    from conftest import _blocked
+
+    assert len(_blocked) == 2
+    _blocked.clear()

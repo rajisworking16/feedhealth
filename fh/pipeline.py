@@ -6,7 +6,9 @@ Two arms run over the same feeds in the same round:
 """
 
 import hashlib
+import sys
 import time
+import traceback
 
 from fh import episodes, parse, poller, quarantine
 from fh.db import from_db, to_db
@@ -182,6 +184,10 @@ def poll_round(con, cfg, feeds, run_id, round_no, as_of, client, pacer, sleep=ti
 
     Each feed's two requests go back to back. naive_first swaps their order;
     callers alternate it by round so neither arm always sees the host second.
+
+    An error nobody planned for, on one feed and one arm, is recorded for that
+    feed as FETCH_FAILED with UNEXPECTED_ERROR and the round goes on. The
+    traceback goes to stderr, which the live job writes to its log.
     """
     outcomes = {}
     for feed_id, url in feeds:
@@ -199,8 +205,27 @@ def poll_round(con, cfg, feeds, run_id, round_no, as_of, client, pacer, sleep=ti
         if naive_first and naive_arm:
             arms.reverse()
         for arm in arms:
-            arm()
+            try:
+                arm()
+            except Exception as e:
+                print(f"feed {feed_id}, {arm.__name__} arm: unexpected error", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
+                failed = poller.FetchResult(url, "FETCH_FAILED", None, None, None, None, None, None, 0, 0,
+                                            f"UNEXPECTED_ERROR: {type(e).__name__}")
+                if arm is conditional:
+                    record_conditional_failure(con, run_id, round_no, as_of, feed_id, failed)
+                    outcomes[feed_id] = "FETCH_FAILED"
+                else:
+                    store_naive(con, run_id, round_no, feed_id, failed)
     return outcomes
+
+
+def record_conditional_failure(con, run_id, round_no, as_of, feed_id, result):
+    """Log a conditional-arm failure that happened outside store_conditional. State is not touched."""
+    row = [run_id, feed_id, round_no, to_db(as_of), result.url, None, None, None, "FETCH_FAILED",
+           result.bytes_downloaded, None, None, None, False, result.attempts, result.error, False]
+    con.execute("DELETE FROM poll_log WHERE run_id = ? AND feed_id = ?", [run_id, feed_id])
+    con.execute(f"INSERT INTO poll_log VALUES ({', '.join('?' for _ in row)})", row)
 
 
 def naive_first_for(round_no):
