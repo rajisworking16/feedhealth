@@ -1,0 +1,117 @@
+"""The README may only state numbers that come from the metrics files or config.toml.
+
+Numbers sit between markers that name their source:
+  <!-- m:demo.feeds_polled -->14<!-- /m -->        from reports/metrics.json
+  <!-- m:live.feeds_polled -->...<!-- /m -->       from reports/metrics_live.json
+  <!-- c:health.stale_multiplier -->2.0<!-- /c --> from config.toml
+"""
+
+import contextlib
+import io
+import json
+import re
+import tomllib
+from pathlib import Path
+
+from fh import metrics
+from fh.__main__ import main
+
+ROOT = Path(__file__).resolve().parent.parent
+README = (ROOT / "README.md").read_text()
+METRIC = re.compile(r"<!-- m:([\w.]+) -->(.*?)<!-- /m -->")
+CONFIG = re.compile(r"<!-- c:([\w.]+) -->(.*?)<!-- /c -->")
+
+
+def metric_markers(text):
+    return METRIC.findall(text)
+
+
+def check_metrics(text, demo, live):
+    """Returns a list of mismatches; empty means the README agrees with the files."""
+    problems = []
+    for key, shown in metric_markers(text):
+        source = key.split(".")[0]
+        data = {"demo": demo, "live": live}.get(source)
+        if data is None:
+            problems.append(f"{key}: no metrics file for '{source}'")
+            continue
+        want = metrics.fmt(key, metrics.lookup(data, key))
+        if shown != want:
+            problems.append(f"{key}: README says {shown}, metrics file says {want}")
+    return problems
+
+
+def load(path):
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def test_readme_numbers_match_metrics_files():
+    markers = metric_markers(README)
+    assert any(k.startswith("demo.") for k, _ in markers)
+    assert check_metrics(README, load(metrics.DEMO_METRICS), load(metrics.LIVE_METRICS)) == []
+
+
+def test_a_changed_number_is_caught():
+    demo = load(metrics.DEMO_METRICS)
+    tampered = README.replace("<!-- m:demo.feeds_polled -->14<!-- /m -->",
+                              "<!-- m:demo.feeds_polled -->15<!-- /m -->")
+    assert tampered != README
+    assert check_metrics(tampered, demo, None) == ["demo.feeds_polled: README says 15, metrics file says 14"]
+
+
+def test_no_live_numbers_without_metrics_live_json():
+    if metrics.LIVE_METRICS.exists():
+        return
+    live = [k for k, _ in metric_markers(README) if k.startswith("live.")]
+    assert live == [], "README shows live numbers but reports/metrics_live.json is missing"
+
+
+def test_live_marker_without_live_file_fails():
+    text = "<!-- m:live.feeds_polled -->100<!-- /m -->"
+    assert check_metrics(text, load(metrics.DEMO_METRICS), None) == ["live.feeds_polled: no metrics file for 'live'"]
+
+
+def test_readme_thresholds_match_config():
+    cfg = tomllib.loads((ROOT / "config.toml").read_text())
+    markers = CONFIG.findall(README)
+    assert markers
+    for key, shown in markers:
+        value = cfg
+        for part in key.split("."):
+            value = value[part]
+        assert shown == str(value), key
+
+
+def test_every_threshold_in_config_is_in_readme():
+    cfg = tomllib.loads((ROOT / "config.toml").read_text())
+    listed = {k for k, _ in CONFIG.findall(README)}
+    for section in ("health", "decide", "quarantine"):
+        for key in cfg[section]:
+            assert f"{section}.{key}" in listed, f"{section}.{key} missing from README"
+    for key, value in cfg["poller"].items():
+        if isinstance(value, (int, float)):
+            assert f"poller.{key}" in listed, f"poller.{key} missing from README"
+
+
+def test_sample_output_matches_the_demo(tmp_path, monkeypatch):
+    import fh.demo
+    monkeypatch.setattr(fh.demo, "DEMO_DB", tmp_path / "demo.duckdb")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        main(["demo"])
+    block = re.search(r"<!-- demo-output -->\n```\n(.*?)\n```\n<!-- /demo-output -->", README, re.S)
+    assert block and block.group(1) == out.getvalue().rstrip("\n")
+
+
+def test_renew_is_never_shown_without_its_flags():
+    # Allowed: a full call ("RENEW, WATCH: STALE"), or a line that talks about
+    # the flags or defines RENEW.
+    for line in README.splitlines():
+        for _ in re.finditer(r"RENEW(?!, WATCH:)", line):
+            assert "WATCH" in line or "no reliability reason to drop" in line, line
+
+
+def test_status_line():
+    assert "Status: built, awaiting audit." in README
+    for banned in ("deployed", "in production", "used by a network"):
+        assert banned not in README.lower()
