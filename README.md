@@ -140,6 +140,12 @@ First matching rule wins:
 4. **RENEW, WATCH:** otherwise, with every problem found named as a flag:
    STALE, CADENCE_BREAK, GUID_CHURN, EPISODES_QUARANTINED.
 
+One GUID churn event blocks PROMOTE for the whole recent window:
+<!-- c:health.recent_window_days -->180<!-- /c --> days from `as_of`, the same
+window cadence breaks use. A cadence break that lines up with a new season
+also blocks PROMOTE; the season note goes in the evidence. Both are judgement
+calls: a host migration months ago may say little about the show today.
+
 What the calls mean:
 
 - **PROMOTE**: dependable enough to put promotion behind. It does not mean
@@ -252,6 +258,10 @@ Until that file exists, a test keeps live numbers out of this README.
 - **Strict PROMOTE.** With `max_quarantined_episodes = 0`, one bad item in an
   otherwise healthy feed blocks PROMOTE. `metrics.json` counts how many feeds
   this alone keeps from PROMOTE.
+- **Long memory for churn.** One GUID churn event keeps a feed out of
+  PROMOTE for <!-- c:health.recent_window_days -->180<!-- /c --> days, even if
+  the cause was a one-off host migration. A judgement call, set in
+  `config.toml`.
 - **Thresholds are judgement calls**, not learned from data.
 - **RSS only.** An Atom feed is quarantined: UNPARSEABLE if it is the first
   payload seen, STRUCTURE_CHANGED if the feed was RSS before.
