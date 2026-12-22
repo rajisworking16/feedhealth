@@ -1,0 +1,40 @@
+# Every rule and threshold FeedHealth uses lives here. The README lists them.
+# These are starting judgement calls, not values learned from data.
+
+[health]
+# A feed needs at least this many accepted episodes before we learn a cadence.
+min_episodes = 5
+# Learn the expected cadence from this many most recent episodes.
+cadence_window = 12
+# Median gap never goes below this, so batch releases don't give a cadence of 0.
+cadence_floor_days = 1.0
+# Open gap (last episode to as_of) above stale_multiplier x cadence is STALE.
+stale_multiplier = 2.0
+# Open gap above max(dead_multiplier x cadence, dead_min_days) is DEAD.
+# The floor stops a daily show from being called dead after one quiet week.
+dead_multiplier = 6.0
+dead_min_days = 45.0
+# A closed gap between two past episodes above break_multiplier x cadence is a cadence break.
+break_multiplier = 3.0
+# Cadence breaks and GUID churn only count if they happened in this many days before as_of.
+recent_window_days = 180
+
+[quarantine]
+# A required field that the last accepted payload had, now missing from more
+# than this share of items, quarantines the whole feed as STRUCTURE_CHANGED.
+structure_missing_share = 0.5
+
+[poller]
+timeout_seconds = 10.0
+max_response_bytes = 10000000
+max_retries = 2
+backoff_seconds = 2.0
+# If a host asks us to wait longer than this, we give up for this round instead.
+max_retry_after_seconds = 120
+user_agent = "FeedHealth/0.1 (+https://github.com/rajisworking16/feedhealth)"
+
+[pacing.demo]
+host_delay_seconds = 0.0
+
+[pacing.live]
+host_delay_seconds = 5.0
