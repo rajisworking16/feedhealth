@@ -29,3 +29,23 @@ Went wrong:
 - First draft of the structure_changed fixture shifted every episode date in
   round 2 instead of keeping round 1's episodes. Caught on review of the
   generator before the first run.
+
+## Phase 2: poller
+
+Built: local fixture server (ETag, Last-Modified, 304, weak comparison,
+If-None-Match wins over If-Modified-Since, forced status, Retry-After, delay),
+conditional GET fetch with retries and Retry-After, per-host pacer, size cap,
+round runner with a conditional arm that stores and a naive arm that only
+measures, byte and hit-rate measurement, and a pytest guard that blocks any
+connection outside loopback.
+
+Went wrong:
+- Server tests took 3.4 s because `serve_forever` polls for shutdown every
+  0.5 s by default. Changed to 0.05 s. Caught by reading the test timing.
+- Commit order: the fixture server test commit uses the network guard from
+  `conftest.py`, which landed two commits later. Both were pushed together, so
+  CI never saw the gap, but checking out that one commit alone would fail.
+  Caught on review of `git log` before pushing.
+- Otherwise no test failures in this phase. The tests were written against the
+  rules in the build prompt, so a passing first run is only as good as those
+  rules; the 304 logic follows RFC 9110 section 13.2.2.
