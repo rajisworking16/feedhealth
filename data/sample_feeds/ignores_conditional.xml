@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Static Signal</title>
+    <link>https://media.ignores-conditional.example/</link>
+    <description>Synthetic test feed. Not a real show.</description>
+    <language>en</language>
+    <item>
+      <title>Static Signal episode 10</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-010</guid>
+      <pubDate>Sun, 29 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep010.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 9</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-009</guid>
+      <pubDate>Sun, 22 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep009.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 8</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-008</guid>
+      <pubDate>Sun, 15 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep008.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 7</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-007</guid>
+      <pubDate>Sun, 08 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep007.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 6</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-006</guid>
+      <pubDate>Sun, 01 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep006.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 5</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-005</guid>
+      <pubDate>Sun, 25 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep005.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 4</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-004</guid>
+      <pubDate>Sun, 18 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep004.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 3</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-003</guid>
+      <pubDate>Sun, 11 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep003.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 2</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-002</guid>
+      <pubDate>Sun, 04 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep002.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Static Signal episode 1</title>
+      <guid isPermaLink="false">urn:ignores_conditional:ep-001</guid>
+      <pubDate>Sun, 27 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.ignores-conditional.example/audio/ep001.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

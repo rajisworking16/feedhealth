@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Harbor Lights Weekly</title>
+    <link>https://media.healthy-weekly.example/</link>
+    <description>Synthetic test feed. Not a real show.</description>
+    <language>en</language>
+    <item>
+      <title>Harbor Lights Weekly episode 12</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-012</guid>
+      <pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep012.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 11</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-011</guid>
+      <pubDate>Mon, 23 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep011.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 10</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-010</guid>
+      <pubDate>Mon, 16 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep010.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 9</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-009</guid>
+      <pubDate>Mon, 09 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep009.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 8</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-008</guid>
+      <pubDate>Mon, 02 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep008.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 7</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-007</guid>
+      <pubDate>Mon, 26 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep007.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 6</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-006</guid>
+      <pubDate>Mon, 19 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep006.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 5</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-005</guid>
+      <pubDate>Mon, 12 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep005.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 4</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-004</guid>
+      <pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep004.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 3</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-003</guid>
+      <pubDate>Mon, 28 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep003.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 2</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-002</guid>
+      <pubDate>Mon, 21 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep002.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Harbor Lights Weekly episode 1</title>
+      <guid isPermaLink="false">urn:healthy_weekly:ep-001</guid>
+      <pubDate>Mon, 14 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-weekly.example/audio/ep001.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

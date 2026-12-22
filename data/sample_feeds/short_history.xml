@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Brand New Brew</title>
+    <link>https://media.short-history.example/</link>
+    <description>Synthetic test feed. Not a real show.</description>
+    <language>en</language>
+    <item>
+      <title>Brand New Brew episode 3</title>
+      <guid isPermaLink="false">urn:short_history:ep-003</guid>
+      <pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.short-history.example/audio/ep003.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Brand New Brew episode 2</title>
+      <guid isPermaLink="false">urn:short_history:ep-002</guid>
+      <pubDate>Mon, 23 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.short-history.example/audio/ep002.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Brand New Brew episode 1</title>
+      <guid isPermaLink="false">urn:short_history:ep-001</guid>
+      <pubDate>Mon, 16 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.short-history.example/audio/ep001.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

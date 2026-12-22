@@ -1,0 +1,77 @@
+{
+  "snapshot_id": "sample-1",
+  "taken_at": "2026-11-28T00:00:00Z",
+  "source": "synthetic sample",
+  "feeds": [
+    {
+      "id": "cadence_break",
+      "url": "https://feeds.cadence-break.example/rss",
+      "title": "Field Notes From Nowhere"
+    },
+    {
+      "id": "completed",
+      "url": "https://feeds.completed.example/rss",
+      "title": "The Last Lighthouse"
+    },
+    {
+      "id": "dead",
+      "url": "https://feeds.dead.example/rss",
+      "title": "Lantern Hour"
+    },
+    {
+      "id": "fetch_fails",
+      "url": "https://feeds.fetch-fails.example/rss",
+      "title": "Ghost Signal"
+    },
+    {
+      "id": "guid_churn",
+      "url": "https://feeds.guid-churn.example/rss",
+      "title": "Sunfield Stories"
+    },
+    {
+      "id": "healthy_daily",
+      "url": "https://feeds.healthy-daily.example/rss",
+      "title": "Morning Ledger"
+    },
+    {
+      "id": "healthy_weekly",
+      "url": "https://feeds.healthy-weekly.example/rss",
+      "title": "Harbor Lights Weekly"
+    },
+    {
+      "id": "ignores_conditional",
+      "url": "https://feeds.ignores-conditional.example/rss",
+      "title": "Static Signal"
+    },
+    {
+      "id": "no_validators",
+      "url": "https://feeds.no-validators.example/rss",
+      "title": "Quiet Orchard"
+    },
+    {
+      "id": "retired_show",
+      "url": "https://feeds.retired-show.example/rss",
+      "title": "Yesterday's Hour"
+    },
+    {
+      "id": "short_history",
+      "url": "https://feeds.short-history.example/rss",
+      "title": "Brand New Brew"
+    },
+    {
+      "id": "stale",
+      "url": "https://feeds.stale.example/rss",
+      "title": "Copper Kettle Talks"
+    },
+    {
+      "id": "structure_changed",
+      "url": "https://feeds.structure-changed.example/rss",
+      "title": "Northwind Notebook"
+    },
+    {
+      "id": "unparseable",
+      "url": "https://feeds.unparseable.example/rss",
+      "title": "Driftwood Daily"
+    }
+  ]
+}

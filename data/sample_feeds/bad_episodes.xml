@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Patchwork Radio</title>
+    <link>https://media.bad-episodes.example/</link>
+    <description>Synthetic test feed. Not a real show.</description>
+    <language>en</language>
+    <item>
+      <title>Patchwork Radio 12</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-012</guid>
+      <pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep012.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 11</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-011</guid>
+      <pubDate>Mon, 23 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep011.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 10</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-010</guid>
+      <pubDate>Mon, 16 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep010.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 9</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-009</guid>
+      <pubDate>Mon, 09 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep009.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 8</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-008</guid>
+      <pubDate>Mon, 02 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep008.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 7</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-007</guid>
+      <pubDate>Mon, 26 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep007.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 6</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-006</guid>
+      <pubDate>Mon, 19 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep006.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 5</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-005</guid>
+      <pubDate>Mon, 12 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep005.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 4</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-004</guid>
+      <pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep004.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 3</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-003</guid>
+      <pubDate>Mon, 28 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep003.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 2</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-002</guid>
+      <pubDate>Mon, 21 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep002.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio 1</title>
+      <guid isPermaLink="false">urn:bad_episodes:ep-001</guid>
+      <pubDate>Mon, 14 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/ep001.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio bonus: no guid</title>
+      <pubDate>Fri, 27 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/bonus-a.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio bonus: bad date</title>
+      <guid isPermaLink="false">urn:bad_episodes:bonus-b</guid>
+      <pubDate>sometime last week</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/bonus-b.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio bonus: no audio</title>
+      <guid isPermaLink="false">urn:bad_episodes:bonus-c</guid>
+      <pubDate>Thu, 26 Nov 2026 10:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Patchwork Radio live part 1</title>
+      <guid isPermaLink="false">urn:bad_episodes:dup</guid>
+      <pubDate>Wed, 25 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/live1.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Patchwork Radio live part 2</title>
+      <guid isPermaLink="false">urn:bad_episodes:dup</guid>
+      <pubDate>Tue, 24 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.bad-episodes.example/audio/live2.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Lantern Hour</title>
+    <link>https://media.dead.example/</link>
+    <description>Synthetic test feed. Not a real show.</description>
+    <language>en</language>
+    <item>
+      <title>Lantern Hour episode 12</title>
+      <guid isPermaLink="false">urn:dead:ep-012</guid>
+      <pubDate>Tue, 01 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep012.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 11</title>
+      <guid isPermaLink="false">urn:dead:ep-011</guid>
+      <pubDate>Tue, 25 Aug 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep011.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 10</title>
+      <guid isPermaLink="false">urn:dead:ep-010</guid>
+      <pubDate>Tue, 18 Aug 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep010.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 9</title>
+      <guid isPermaLink="false">urn:dead:ep-009</guid>
+      <pubDate>Tue, 11 Aug 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep009.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 8</title>
+      <guid isPermaLink="false">urn:dead:ep-008</guid>
+      <pubDate>Tue, 04 Aug 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep008.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 7</title>
+      <guid isPermaLink="false">urn:dead:ep-007</guid>
+      <pubDate>Tue, 28 Jul 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep007.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 6</title>
+      <guid isPermaLink="false">urn:dead:ep-006</guid>
+      <pubDate>Tue, 21 Jul 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep006.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 5</title>
+      <guid isPermaLink="false">urn:dead:ep-005</guid>
+      <pubDate>Tue, 14 Jul 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep005.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 4</title>
+      <guid isPermaLink="false">urn:dead:ep-004</guid>
+      <pubDate>Tue, 07 Jul 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep004.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 3</title>
+      <guid isPermaLink="false">urn:dead:ep-003</guid>
+      <pubDate>Tue, 30 Jun 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep003.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 2</title>
+      <guid isPermaLink="false">urn:dead:ep-002</guid>
+      <pubDate>Tue, 23 Jun 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep002.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Lantern Hour episode 1</title>
+      <guid isPermaLink="false">urn:dead:ep-001</guid>
+      <pubDate>Tue, 16 Jun 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.dead.example/audio/ep001.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

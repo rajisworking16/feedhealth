@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Morning Ledger</title>
+    <link>https://media.healthy-daily.example/</link>
+    <description>Synthetic test feed. Not a real show.</description>
+    <language>en</language>
+    <item>
+      <title>Morning Ledger 15</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-015</guid>
+      <pubDate>Wed, 02 Dec 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep015.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 14</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-014</guid>
+      <pubDate>Tue, 01 Dec 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep014.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 13</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-013</guid>
+      <pubDate>Mon, 30 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep013.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 12</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-012</guid>
+      <pubDate>Sun, 29 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep012.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 11</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-011</guid>
+      <pubDate>Sat, 28 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep011.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 10</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-010</guid>
+      <pubDate>Fri, 27 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep010.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 9</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-009</guid>
+      <pubDate>Thu, 26 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep009.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 8</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-008</guid>
+      <pubDate>Wed, 25 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep008.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 7</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-007</guid>
+      <pubDate>Tue, 24 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep007.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 6</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-006</guid>
+      <pubDate>Mon, 23 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep006.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 5</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-005</guid>
+      <pubDate>Sun, 22 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep005.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 4</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-004</guid>
+      <pubDate>Sat, 21 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep004.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 3</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-003</guid>
+      <pubDate>Fri, 20 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep003.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Morning Ledger 2</title>
+      <guid isPermaLink="false">urn:healthy_daily:ep-002</guid>
+      <pubDate>Thu, 19 Nov 2026 06:00:00 GMT</pubDate>
+      <enclosure url="https://media.healthy-daily.example/audio/ep002.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

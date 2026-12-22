@@ -1,0 +1,386 @@
+{
+  "note": "Synthetic feeds. Every show and domain is invented. expected_decision is set after Gate 1.",
+  "rounds": [
+    {
+      "round": 1,
+      "run_id": "demo-r1",
+      "as_of": "2026-12-01T12:00:00Z"
+    },
+    {
+      "round": 2,
+      "run_id": "demo-r2",
+      "as_of": "2026-12-02T12:00:00Z"
+    },
+    {
+      "round": 3,
+      "run_id": "demo-r3",
+      "as_of": "2026-12-03T12:00:00Z"
+    }
+  ],
+  "feeds": {
+    "healthy_weekly": {
+      "title": "Harbor Lights Weekly",
+      "purpose": "Trips nothing, sends a weak ETag",
+      "expected_check": "none",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "healthy_weekly.xml",
+          "etag": "W/\"hw-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "healthy_weekly.xml",
+          "etag": "W/\"hw-1\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "healthy_weekly.xml",
+          "etag": "W/\"hw-1\"",
+          "last_modified": null
+        }
+      }
+    },
+    "healthy_daily": {
+      "title": "Morning Ledger",
+      "purpose": "Trips nothing, new episode each round, Last-Modified only",
+      "expected_check": "none",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "healthy_daily_r1.xml",
+          "etag": null,
+          "last_modified": "Tue, 01 Dec 2026 06:05:00 GMT"
+        },
+        "2": {
+          "file": "healthy_daily_r2.xml",
+          "etag": null,
+          "last_modified": "Wed, 02 Dec 2026 06:05:00 GMT"
+        },
+        "3": {
+          "file": "healthy_daily_r3.xml",
+          "etag": null,
+          "last_modified": "Thu, 03 Dec 2026 06:05:00 GMT"
+        }
+      }
+    },
+    "no_validators": {
+      "title": "Quiet Orchard",
+      "purpose": "Healthy, sends no ETag or Last-Modified",
+      "expected_check": "none",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "no_validators.xml",
+          "etag": null,
+          "last_modified": null
+        },
+        "2": {
+          "file": "no_validators.xml",
+          "etag": null,
+          "last_modified": null
+        },
+        "3": {
+          "file": "no_validators.xml",
+          "etag": null,
+          "last_modified": null
+        }
+      }
+    },
+    "ignores_conditional": {
+      "title": "Static Signal",
+      "purpose": "Healthy, sends validators but always returns 200",
+      "expected_check": "none",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": false,
+      "rounds": {
+        "1": {
+          "file": "ignores_conditional.xml",
+          "etag": "\"ic-1\"",
+          "last_modified": "Sun, 29 Nov 2026 10:05:00 GMT"
+        },
+        "2": {
+          "file": "ignores_conditional.xml",
+          "etag": "\"ic-1\"",
+          "last_modified": "Sun, 29 Nov 2026 10:05:00 GMT"
+        },
+        "3": {
+          "file": "ignores_conditional.xml",
+          "etag": "\"ic-1\"",
+          "last_modified": "Sun, 29 Nov 2026 10:05:00 GMT"
+        }
+      }
+    },
+    "stale": {
+      "title": "Copper Kettle Talks",
+      "purpose": "Open gap past the stale limit, short of dead",
+      "expected_check": "STALE",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "stale.xml",
+          "etag": "\"st-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "stale.xml",
+          "etag": "\"st-1\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "stale.xml",
+          "etag": "\"st-1\"",
+          "last_modified": null
+        }
+      }
+    },
+    "dead": {
+      "title": "Lantern Hour",
+      "purpose": "Open gap past the dead limit",
+      "expected_check": "DEAD",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "dead.xml",
+          "etag": "\"dd-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "dead.xml",
+          "etag": "\"dd-1\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "dead.xml",
+          "etag": "\"dd-1\"",
+          "last_modified": null
+        }
+      }
+    },
+    "cadence_break": {
+      "title": "Field Notes From Nowhere",
+      "purpose": "Fresh now, with one long closed gap",
+      "expected_check": "CADENCE_BREAK",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "cadence_break.xml",
+          "etag": "\"cb-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "cadence_break.xml",
+          "etag": "\"cb-1\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "cadence_break.xml",
+          "etag": "\"cb-1\"",
+          "last_modified": null
+        }
+      }
+    },
+    "guid_churn": {
+      "title": "Sunfield Stories",
+      "purpose": "Same episodes get new GUIDs in round 2",
+      "expected_check": "GUID_CHURN",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "guid_churn_r1.xml",
+          "etag": "\"gc-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "guid_churn_r2.xml",
+          "etag": "\"gc-2\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "guid_churn_r2.xml",
+          "etag": "\"gc-2\"",
+          "last_modified": null
+        }
+      }
+    },
+    "completed": {
+      "title": "The Last Lighthouse",
+      "purpose": "itunes:complete set to Yes",
+      "expected_check": "SHOW_COMPLETE",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "completed.xml",
+          "etag": "\"cp-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "completed.xml",
+          "etag": "\"cp-1\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "completed.xml",
+          "etag": "\"cp-1\"",
+          "last_modified": null
+        }
+      }
+    },
+    "short_history": {
+      "title": "Brand New Brew",
+      "purpose": "Too few episodes to learn a cadence",
+      "expected_check": "SHORT_HISTORY",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "short_history.xml",
+          "etag": "\"sh-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "short_history.xml",
+          "etag": "\"sh-1\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "short_history.xml",
+          "etag": "\"sh-1\"",
+          "last_modified": null
+        }
+      }
+    },
+    "bad_episodes": {
+      "title": "Patchwork Radio",
+      "purpose": "One bad item per episode-level reason code, the rest valid",
+      "expected_check": "EPISODES_QUARANTINED",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "bad_episodes.xml",
+          "etag": "\"be-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "bad_episodes.xml",
+          "etag": "\"be-1\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "bad_episodes.xml",
+          "etag": "\"be-1\"",
+          "last_modified": null
+        }
+      }
+    },
+    "unparseable": {
+      "title": "Driftwood Daily",
+      "purpose": "HTML page with status 200",
+      "expected_check": "QUARANTINED:UNPARSEABLE",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "text/html",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "unparseable.html",
+          "etag": "\"up-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "unparseable.html",
+          "etag": "\"up-1\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "unparseable.html",
+          "etag": "\"up-1\"",
+          "last_modified": null
+        }
+      }
+    },
+    "structure_changed": {
+      "title": "Northwind Notebook",
+      "purpose": "Round 2 drops the enclosure from every item",
+      "expected_check": "QUARANTINED:STRUCTURE_CHANGED",
+      "expected_decision": null,
+      "status": 200,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": "structure_changed_r1.xml",
+          "etag": "\"sc-1\"",
+          "last_modified": null
+        },
+        "2": {
+          "file": "structure_changed_r2.xml",
+          "etag": "\"sc-2\"",
+          "last_modified": null
+        },
+        "3": {
+          "file": "structure_changed_r2.xml",
+          "etag": "\"sc-2\"",
+          "last_modified": null
+        }
+      }
+    },
+    "fetch_fails": {
+      "title": "Ghost Signal",
+      "purpose": "Returns 404",
+      "expected_check": "FETCH_FAILED",
+      "expected_decision": null,
+      "status": 404,
+      "content_type": "application/rss+xml",
+      "honors_conditional": true,
+      "rounds": {
+        "1": {
+          "file": null,
+          "etag": null,
+          "last_modified": null
+        },
+        "2": {
+          "file": null,
+          "etag": null,
+          "last_modified": null
+        },
+        "3": {
+          "file": null,
+          "etag": null,
+          "last_modified": null
+        }
+      }
+    }
+  }
+}

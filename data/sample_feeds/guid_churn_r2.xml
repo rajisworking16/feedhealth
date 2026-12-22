@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Sunfield Stories</title>
+    <link>https://media.guid-churn.example/</link>
+    <description>Synthetic test feed. Not a real show.</description>
+    <language>en</language>
+    <item>
+      <title>Sunfield Stories episode 12</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1012</guid>
+      <pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep012.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 11</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1011</guid>
+      <pubDate>Mon, 23 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep011.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 10</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1010</guid>
+      <pubDate>Mon, 16 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep010.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 9</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1009</guid>
+      <pubDate>Mon, 09 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep009.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 8</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1008</guid>
+      <pubDate>Mon, 02 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep008.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 7</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1007</guid>
+      <pubDate>Mon, 26 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep007.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 6</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1006</guid>
+      <pubDate>Mon, 19 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep006.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 5</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1005</guid>
+      <pubDate>Mon, 12 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep005.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 4</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1004</guid>
+      <pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep004.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 3</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1003</guid>
+      <pubDate>Mon, 28 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep003.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 2</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1002</guid>
+      <pubDate>Mon, 21 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep002.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Sunfield Stories episode 1</title>
+      <guid isPermaLink="false">https://sunfield-stories.example/?p=1001</guid>
+      <pubDate>Mon, 14 Sep 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.guid-churn.example/audio/ep001.mp3?src=feed2" length="1000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

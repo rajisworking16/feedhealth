@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Quiet Orchard</title>
+    <link>https://media.no-validators.example/</link>
+    <description>Synthetic test feed. Not a real show.</description>
+    <language>en</language>
+    <item>
+      <title>Quiet Orchard episode 10</title>
+      <guid isPermaLink="false">urn:no_validators:ep-010</guid>
+      <pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep010.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 9</title>
+      <guid isPermaLink="false">urn:no_validators:ep-009</guid>
+      <pubDate>Fri, 27 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep009.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 8</title>
+      <guid isPermaLink="false">urn:no_validators:ep-008</guid>
+      <pubDate>Tue, 24 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep008.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 7</title>
+      <guid isPermaLink="false">urn:no_validators:ep-007</guid>
+      <pubDate>Sat, 21 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep007.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 6</title>
+      <guid isPermaLink="false">urn:no_validators:ep-006</guid>
+      <pubDate>Wed, 18 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep006.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 5</title>
+      <guid isPermaLink="false">urn:no_validators:ep-005</guid>
+      <pubDate>Sun, 15 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep005.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 4</title>
+      <guid isPermaLink="false">urn:no_validators:ep-004</guid>
+      <pubDate>Thu, 12 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep004.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 3</title>
+      <guid isPermaLink="false">urn:no_validators:ep-003</guid>
+      <pubDate>Mon, 09 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep003.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 2</title>
+      <guid isPermaLink="false">urn:no_validators:ep-002</guid>
+      <pubDate>Fri, 06 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep002.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Quiet Orchard episode 1</title>
+      <guid isPermaLink="false">urn:no_validators:ep-001</guid>
+      <pubDate>Tue, 03 Nov 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://media.no-validators.example/audio/ep001.mp3" length="1000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>
