@@ -274,8 +274,9 @@ awake, are in [LIVE_RUNBOOK.md](LIVE_RUNBOOK.md).
 python -m fh sample --dump PATH --schema                 # show the dump's columns and the mapping
 python -m fh sample --dump PATH --dump-date YYYY-MM-DD --counts  # pool sizes, nothing drawn
 python -m fh sample --dump PATH --dump-date YYYY-MM-DD   # draw the sample
+python -m fh record-sample                               # dump date, hashes, counts into LIVE_PLAN.md
 python -m fh poll --live                                 # one round, if one is due (launchd runs this)
-python -m fh metrics --live                              # write reports/metrics_live.json, counts only
+python -m fh metrics --live                              # metrics_live.json, counts only; checks the sample hash
 python -m fh dashboard --live                            # per-feed table, kept in data/live/
 ```
 

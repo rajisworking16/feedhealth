@@ -231,3 +231,59 @@ def test_run_dates_are_dates_only(run):
     r = live.live_metrics(con, cfg, UTC, now=end(cfg))["live"]["run"]
     assert (r["start_date"], r["end_date"]) == ("2027-01-11", "2027-01-12")
     assert "T" not in json.dumps({k: r[k] for k in ("start_date", "end_date", "dump_date")})
+
+
+# ---- the sample record in LIVE_PLAN.md, and the check before publishing ----
+
+PLAN = "# Live run plan\n\nRules.\n"
+
+
+def plan_and_sample(run, tmp_path):
+    cfg, root, _ = run
+    plan = tmp_path / "LIVE_PLAN.md"
+    plan.write_text(PLAN)
+    return plan, live.paths(root, cfg.live)["sample"]
+
+
+def test_record_holds_dump_date_hashes_and_counts_but_no_feed(run, tmp_path):
+    import hashlib
+
+    plan, sample_path = plan_and_sample(run, tmp_path)
+    live.write_record(plan, sample_path)
+    text = plan.read_text()
+    assert text.startswith(PLAN)  # the rules above are left alone
+    assert live.recorded_sample_sha256(plan) == hashlib.sha256(sample_path.read_bytes()).hexdigest()
+    assert "2027-01-05" in text and "0" * 64 in text  # dump date and dump SHA-256
+    assert "active_pool" in text and "dormant_pool" in text
+    import re
+
+    for f in json.loads(sample_path.read_text())["feeds"]:
+        assert f["url"] not in text
+        # Whole tokens only: a short id like a3 can turn up inside a hex hash.
+        assert not re.search(rf"(?<![0-9A-Za-z]){re.escape(f['feed_id'])}(?![0-9A-Za-z])", text)
+
+
+def test_record_is_written_once(run, tmp_path):
+    plan, sample_path = plan_and_sample(run, tmp_path)
+    live.write_record(plan, sample_path)
+    with pytest.raises(RuntimeError, match="already"):
+        live.write_record(plan, sample_path)
+
+
+def test_metrics_are_not_written_unless_the_sample_matches_its_record(run, tmp_path):
+    cfg, root, call = run
+    plan, sample_path = plan_and_sample(run, tmp_path)
+    con, cfg = finish(run, [1, 2, 3, 4])
+    out = tmp_path / "metrics_live.json"
+
+    with pytest.raises(RuntimeError, match="no sample record"):
+        live.publish_metrics(con, cfg, plan, sample_path, UTC, end(cfg), out)
+    live.write_record(plan, sample_path)
+    sample_path.write_text(sample_path.read_text() + " ")  # changed after it was recorded
+    with pytest.raises(RuntimeError, match="does not match"):
+        live.publish_metrics(con, cfg, plan, sample_path, UTC, end(cfg), out)
+    assert not out.exists()
+
+    sample_path.write_text(sample_path.read_text()[:-1])  # back as recorded
+    data = live.publish_metrics(con, cfg, plan, sample_path, UTC, end(cfg), out)
+    assert json.loads(out.read_text()) == data

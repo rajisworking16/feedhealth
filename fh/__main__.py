@@ -78,10 +78,13 @@ def cmd_metrics(args):
             print(f"No live database at {p['db']}.")
             return 1
         con = duckdb.connect(str(p["db"]), read_only=True)
-        data = live.live_metrics(con, cfg, _local_tz(), now=datetime.now(timezone.utc))
-        live.check_no_feed_named(data, con)
         out = Path(args.out) if args.out else metrics.LIVE_METRICS
-        metrics.write_json(data, out)
+        try:
+            data = live.publish_metrics(con, cfg, root / "LIVE_PLAN.md", p["sample"], _local_tz(),
+                                        datetime.now(timezone.utc), out)
+        except RuntimeError as e:
+            print(f"Not written: {e}")
+            return 1
         run = data["live"]["run"]
         print(f"Wrote {out}: {run['rounds_completed']} of {run['rounds_planned']} rounds done, {run['status']}")
         if not run["headline_allowed"]:
@@ -136,6 +139,24 @@ def cmd_sample(args):
     return 0
 
 
+def cmd_record_sample(args):
+    from fh import live
+
+    cfg, root = _config(args)
+    p = live.paths(root, cfg.live)
+    if not p["sample"].exists():
+        print(f"No sample at {p['sample']}.")
+        return 1
+    try:
+        record = live.write_record(root / "LIVE_PLAN.md", p["sample"])
+    except RuntimeError as e:
+        print(f"Not written: {e}")
+        return 1
+    print(f"Wrote the sample record to LIVE_PLAN.md: sample SHA-256 {record['sample_sha256']}")
+    print("Review it, then commit LIVE_PLAN.md before loading the job.")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="fh", description="FeedHealth")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -153,6 +174,9 @@ def main(argv=None):
     metrics.add_argument("--config", help="config file (default: config.toml)")
     metrics.add_argument("--out", help="where to write live metrics (default: reports/metrics_live.json)")
     metrics.set_defaults(func=cmd_metrics)
+    rec = sub.add_parser("record-sample", help="write the dump date, hashes and pool counts to LIVE_PLAN.md")
+    rec.add_argument("--config", help="config file (default: config.toml)")
+    rec.set_defaults(func=cmd_record_sample)
     smp = sub.add_parser("sample", help="draw the live sample from the Podcast Index dump")
     smp.add_argument("--dump", required=True, help="path to the dump's SQLite file")
     smp.add_argument("--dump-date", help="UTC date of the dump, YYYY-MM-DD")

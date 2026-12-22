@@ -24,6 +24,15 @@ python -c "from datetime import datetime; from fh import live; from fh.config im
 
 The sample must already be drawn, so `data/live/sample.json` exists.
 
+0. **Record the sample, before the freeze.** This adds the dump date, the
+   dump's SHA-256, the pool counts and the SHA-256 of `sample.json` to
+   LIVE_PLAN.md. Review the diff, then commit and push it:
+   ```bash
+   python -m fh record-sample
+   git diff LIVE_PLAN.md
+   ```
+   `sample.json` must not change after this. `fh metrics --live` checks it
+   against the recorded hash and writes nothing if it differs.
 1. **Freeze the checkout.** From the moment the job is loaded until it is
    removed, make no changes to this repo or its `.venv`: no `git pull`, no
    commits, no `pip install`, no edits to `config.toml` or the code. The job
@@ -108,7 +117,7 @@ launchctl bootout gui/$(id -u)/local.feedhealth.poll
 rm ~/Library/LaunchAgents/local.feedhealth.poll.plist
 pmset -g sched    # cancel each wake you set, one at a time:
 sudo pmset schedule cancel wake "01/13/27 17:55:00"   # and so on for each listed
-python -m fh metrics --live
+python -m fh metrics --live   # refuses if sample.json no longer matches its recorded hash
 ```
 
 Cancel wakes one at a time: `pmset schedule cancelall` would also remove

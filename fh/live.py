@@ -19,7 +19,9 @@ be combined.
 """
 
 import fcntl
+import hashlib
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -276,6 +278,16 @@ def live_metrics(con, cfg, tz, now):
 
 def check_no_feed_named(data, con):
     """Refuse to publish if any sampled feed's id or URL appears in the metrics."""
+    if _names_a_feed(data, con.execute("SELECT feed_id, url FROM live_sample").fetchall()):
+        raise RuntimeError("live metrics would name a sampled feed; refusing to write them")
+
+
+def _names_a_feed(data, feeds):
+    """True if a feed's URL appears anywhere, or its id as a key or a string value.
+
+    Ids are matched as whole strings, not inside numbers, so a count that
+    happens to equal a numeric id is not a match.
+    """
     text = json.dumps(data)
     keys_and_strings = set()
 
@@ -291,6 +303,85 @@ def check_no_feed_named(data, con):
             keys_and_strings.add(v)
 
     walk(data)
-    for feed_id, url in con.execute("SELECT feed_id, url FROM live_sample").fetchall():
-        if url in text or feed_id in keys_and_strings:
-            raise RuntimeError("live metrics would name a sampled feed; refusing to write them")
+    return any(url in text or feed_id in keys_and_strings for feed_id, url in feeds)
+
+
+# ---- the sample record in LIVE_PLAN.md ----
+#
+# After the draw, the dump date, the dump's SHA-256, the pool counts and the
+# SHA-256 of sample.json are committed to LIVE_PLAN.md. Live metrics are only
+# written if sample.json still matches that hash, so the published numbers are
+# known to come from the sample that was committed to before round 1.
+
+RECORD_START, RECORD_END = "<!-- sample-record -->", "<!-- /sample-record -->"
+SAMPLE_HASH_LINE = re.compile(r"^- Sample file SHA-256: `([0-9a-f]{64})`$", re.M)
+
+
+def sha256_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def sample_record(sample_path):
+    sample = load_sample_file(sample_path)
+    drawn = {}
+    for f in sample["feeds"]:
+        drawn[f["group"]] = drawn.get(f["group"], 0) + 1
+    record = {"dump_date": sample["dump"]["date"], "dump_sha256": sample["dump"]["sha256"],
+              "sample_sha256": sha256_file(sample_path), "seed": sample["seed"],
+              "counts": sample["counts"], "drawn": drawn}
+    if _names_a_feed(record, [(f["feed_id"], f["url"]) for f in sample["feeds"]]):
+        raise RuntimeError("the sample record would name a sampled feed; refusing to write it")
+    return record
+
+
+def render_record(record):
+    lines = [RECORD_START, "## Sample record", "",
+             "Written by `python -m fh record-sample` from `data/live/sample.json` after",
+             "the draw, and committed before the job was loaded. Counts only: no show",
+             "names, feed URLs or feed ids.", "",
+             f"- Dump date: {record['dump_date']}",
+             f"- Dump SHA-256: `{record['dump_sha256']}`",
+             f"- Sample file SHA-256: `{record['sample_sha256']}`",
+             f"- Seed: {record['seed']}",
+             "- Drawn: " + ", ".join(f"{n} {g}" for g, n in sorted(record["drawn"].items())), "",
+             "| Step | Count |", "|---|---:|"]
+    lines += [f"| `{k}` | {v:,} |" for k, v in record["counts"].items()]
+    return "\n".join(lines + ["", RECORD_END, ""])
+
+
+def write_record(plan_path, sample_path):
+    plan_path = Path(plan_path)
+    text = plan_path.read_text(encoding="utf-8")
+    if RECORD_START in text:
+        raise RuntimeError(f"{plan_path.name} already has a sample record; one run, one sample")
+    record = sample_record(sample_path)
+    plan_path.write_text(text.rstrip("\n") + "\n\n" + render_record(record), encoding="utf-8")
+    return record
+
+
+def recorded_sample_sha256(plan_path):
+    text = Path(plan_path).read_text(encoding="utf-8")
+    if RECORD_START not in text:
+        return None
+    block = text[text.index(RECORD_START):text.index(RECORD_END)]
+    found = SAMPLE_HASH_LINE.search(block)
+    return found.group(1) if found else None
+
+
+def verify_sample(plan_path, sample_path):
+    recorded = recorded_sample_sha256(plan_path)
+    if recorded is None:
+        raise RuntimeError(f"no sample record in {Path(plan_path).name}; run python -m fh record-sample first")
+    actual = sha256_file(sample_path)
+    if actual != recorded:
+        raise RuntimeError(f"sample.json does not match the SHA-256 recorded in {Path(plan_path).name} "
+                           f"(recorded {recorded}, now {actual}); not publishing")
+
+
+def publish_metrics(con, cfg, plan_path, sample_path, tz, now, out):
+    """Check the sample against its record, build the metrics, check no feed is named, write them."""
+    verify_sample(plan_path, sample_path)
+    data = live_metrics(con, cfg, tz, now)
+    check_no_feed_named(data, con)
+    metrics.write_json(data, out)
+    return data

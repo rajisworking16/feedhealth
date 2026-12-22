@@ -85,6 +85,12 @@ for approval before the draw. The rules above do not change to fit them.
   `min_complete_rounds` (9) of 12 rounds complete. Otherwise the run is
   reported as incomplete, with no headline, and a full rerun is a decision for
   the owner. Rounds from two runs are never combined: one run is one database.
+- **Sample record.** After the draw and before the job is loaded, the dump
+  date, the dump's SHA-256, the count left after each step and the SHA-256
+  of `data/live/sample.json` are added to the end of this file by
+  `python -m fh record-sample` and committed. No show names, feed URLs or
+  feed ids. `fh metrics --live` refuses to write anything unless
+  `sample.json` still matches the recorded hash.
 - **What is published.** Counts and rates only. No show names, feed URLs or
   per-feed results go in the repo. The live database, the sample list and raw
   payloads stay in `data/live/`, which is git-ignored. Run dates are published
