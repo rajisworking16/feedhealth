@@ -105,6 +105,29 @@ def same_every_round(file, etag=None, last_modified=None):
     return {str(r["round"]): {"file": file, "etag": etag, "last_modified": last_modified} for r in ROUNDS}
 
 
+# The decision each feed should get in the last round, under the rules agreed
+# at Gate 1. flags are the NOT_RATED reasons, the WATCH flags for RENEW, or
+# DEAD for DROP, in the order decide.py lists them.
+EXPECTED_DECISIONS = {
+    "healthy_weekly": ("PROMOTE", []),
+    "healthy_daily": ("PROMOTE", []),
+    "no_validators": ("PROMOTE", []),
+    "ignores_conditional": ("PROMOTE", []),
+    "stale": ("RENEW", ["STALE"]),
+    "dead": ("DROP", ["DEAD"]),
+    "cadence_break": ("RENEW", ["CADENCE_BREAK"]),
+    # Churn was seen in round 2; round 3 is a 304 and must still report it.
+    "guid_churn": ("RENEW", ["GUID_CHURN"]),
+    "completed": ("NOT_RATED", ["SHOW_COMPLETE"]),
+    "short_history": ("NOT_RATED", ["SHORT_HISTORY"]),
+    "bad_episodes": ("RENEW", ["EPISODES_QUARANTINED"]),
+    "unparseable": ("NOT_RATED", ["QUARANTINED"]),
+    # Rated PROMOTE in round 1, before the quarantine. Shown as previous only.
+    "structure_changed": ("NOT_RATED", ["QUARANTINED"]),
+    "fetch_fails": ("NOT_RATED", ["FETCH_FAILED"]),
+}
+
+
 def build():
     FEEDS_DIR.mkdir(parents=True, exist_ok=True)
     feeds = {}
@@ -115,8 +138,8 @@ def build():
             "title": title,
             "purpose": purpose,
             "expected_check": expected_check,
-            # Filled in after the decision rules are agreed (Gate 1).
-            "expected_decision": None,
+            "expected_decision": {"outcome": EXPECTED_DECISIONS[feed_id][0],
+                                  "flags": EXPECTED_DECISIONS[feed_id][1]},
             "status": status,
             "content_type": content_type,
             "honors_conditional": honors_conditional,
@@ -260,7 +283,7 @@ def build():
         same_every_round(None), status=404)
 
     manifest = {
-        "note": "Synthetic feeds. Every show and domain is invented. expected_decision is set after Gate 1.",
+        "note": "Synthetic feeds. Every show and domain is invented. expected_decision is for the last round.",
         "rounds": ROUNDS,
         "feeds": feeds,
     }

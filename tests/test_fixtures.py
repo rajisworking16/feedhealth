@@ -47,3 +47,18 @@ def test_catalogue_samples_differ_by_a_new_and_a_vanished_show():
     one = {f["id"] for f in json.loads((ROOT / "data" / "catalogue_sample_1.json").read_text())["feeds"]}
     two = {f["id"] for f in json.loads((ROOT / "data" / "catalogue_sample_2.json").read_text())["feeds"]}
     assert two - one and one - two
+
+
+def test_every_fixture_has_an_expected_decision():
+    flags_for = {
+        "PROMOTE": set(),
+        "RENEW": {"STALE", "CADENCE_BREAK", "GUID_CHURN", "EPISODES_QUARANTINED"},
+        "DROP": {"DEAD"},
+        "NOT_RATED": {"FETCH_FAILED", "QUARANTINED", "SHOW_COMPLETE", "SHORT_HISTORY"},
+    }
+    for feed_id, feed in load_manifest()["feeds"].items():
+        decision = feed["expected_decision"]
+        assert decision["outcome"] in flags_for, feed_id
+        assert set(decision["flags"]) <= flags_for[decision["outcome"]], feed_id
+        # PROMOTE carries no flags; every other outcome names at least one.
+        assert bool(decision["flags"]) == (decision["outcome"] != "PROMOTE"), feed_id
