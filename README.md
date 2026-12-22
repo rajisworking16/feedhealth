@@ -266,6 +266,7 @@ git-ignored `data/live/`):
 
 ```bash
 python -m fh sample --dump PATH --schema                 # show the dump's columns and the mapping
+python -m fh sample --dump PATH --dump-date YYYY-MM-DD --counts  # pool sizes, nothing drawn
 python -m fh sample --dump PATH --dump-date YYYY-MM-DD   # draw the sample
 python -m fh poll --live                                 # one round, if one is due (launchd runs this)
 python -m fh metrics --live                              # write reports/metrics_live.json, counts only

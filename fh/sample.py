@@ -182,13 +182,18 @@ def draw(active, dormant, live_cfg):
             + [{"feed_id": str(r["id"]), "url": r["url"].strip(), "group": "dormant"} for r in picked_dormant])
 
 
-def make_sample(dump_path, dump_date, live_cfg, table=TABLE, columns=COLUMNS):
+def pools(dump_path, dump_date, live_cfg, table=TABLE, columns=COLUMNS):
+    """Steps 2 to 5 on the dump, without drawing. Returns (active, dormant, counts)."""
     missing = [rule for rule, (_, ok) in describe(dump_path, table, columns)["mapping"].items() if not ok]
     if missing:
         raise SampleError(f"dump has no column for: {', '.join(missing)}; confirm the mapping first")
     con = connect_dump(dump_path)
-    active, dormant, counts = build_groups(load_rows(con, table, columns), dump_date, live_cfg.active_days,
-                                           live_cfg.active_future_days)
+    return build_groups(load_rows(con, table, columns), dump_date, live_cfg.active_days,
+                        live_cfg.active_future_days)
+
+
+def make_sample(dump_path, dump_date, live_cfg, table=TABLE, columns=COLUMNS):
+    active, dormant, counts = pools(dump_path, dump_date, live_cfg, table, columns)
     feeds = draw(active, dormant, live_cfg)
     return {
         "dump": {"file": Path(dump_path).name, "sha256": sha256_file(dump_path), "date": dump_date.isoformat(),

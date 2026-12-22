@@ -117,6 +117,12 @@ def cmd_sample(args):
     if not args.dump_date:
         print("--dump-date is required: the UTC date from the download's Last-Modified header.")
         return 2
+    if args.counts:
+        _, _, counts = sample.pools(args.dump, date.fromisoformat(args.dump_date), cfg.live)
+        for key, value in counts.items():
+            print(f"{key:40} {value:>10,}")
+        print("counts only: nothing drawn, nothing written")
+        return 0
     p = live.paths(root, cfg.live)
     if p["sample"].exists():
         print(f"{p['sample']} exists. One run, one sample: move it away to draw again.")
@@ -151,6 +157,7 @@ def main(argv=None):
     smp.add_argument("--dump", required=True, help="path to the dump's SQLite file")
     smp.add_argument("--dump-date", help="UTC date of the dump, YYYY-MM-DD")
     smp.add_argument("--schema", action="store_true", help="only print the dump's columns and the mapping")
+    smp.add_argument("--counts", action="store_true", help="only print the count left after each step; no draw")
     smp.add_argument("--config", help="config file (default: config.toml)")
     smp.set_defaults(func=cmd_sample)
     args = parser.parse_args(argv)

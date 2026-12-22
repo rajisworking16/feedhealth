@@ -182,3 +182,19 @@ def test_dump_is_opened_read_only(tmp_path):
     con = sample.connect_dump(make_dump(tmp_path / "dump.db", [row(1)]))
     with pytest.raises(sqlite3.OperationalError):
         con.execute("DELETE FROM podcasts")
+
+
+def test_counts_option_shows_pool_sizes_without_drawing(tmp_path, capsys):
+    import shutil
+
+    from fh.__main__ import main
+    from fh.config import DEFAULT_PATH
+
+    shutil.copy(DEFAULT_PATH, tmp_path / "config.toml")
+    dump = make_dump(tmp_path / "dump.db", [row(i) for i in range(1, 4)])
+    code = main(["sample", "--dump", str(dump), "--dump-date", "2027-01-05", "--counts",
+                 "--config", str(tmp_path / "config.toml")])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "active_pool" in out and "dormant_pool" in out and "nothing drawn" in out
+    assert not (tmp_path / "data").exists()  # no sample, no live folder
