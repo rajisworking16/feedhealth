@@ -8,7 +8,7 @@ Two arms run over the same feeds in the same round:
 import hashlib
 import time
 
-from fh import poller
+from fh import episodes, parse, poller, quarantine
 from fh.db import to_db
 
 STATE_COLUMNS = [
@@ -39,10 +39,43 @@ def sha256(body):
 
 
 def process_payload(con, cfg, run_id, as_of, feed_id, body, state):
-    """Parse, validate and store one 200 payload. Filled in by the parser phase.
+    """Parse, validate and store one 200 payload. Returns the new feed state.
 
-    Returns the new state. Must only write inside the caller's transaction.
+    Runs inside the caller's transaction, so either all of it lands or none.
     """
+    state = dict(state)
+    try:
+        parsed = parse.parse_feed(body, cfg.poller.max_response_bytes)
+    except parse.UnparseableFeed as e:
+        quarantine.write_feed_row(con, run_id, feed_id, quarantine.UNPARSEABLE, str(e), body)
+        state.update(quarantined=True, quarantine_reason=quarantine.UNPARSEABLE)
+        return state
+
+    accepted_fields = set(state["accepted_fields"].split(",")) if state["accepted_fields"] else set()
+    problem = quarantine.check_structure(parsed, state["accepted_format"], accepted_fields,
+                                         cfg.quarantine.structure_missing_share)
+    if problem is not None:
+        reason, detail = problem
+        quarantine.write_feed_row(con, run_id, feed_id, reason, detail, body)
+        # The accepted structure is left alone: the feed leaves quarantine only
+        # when a later payload matches it again.
+        state.update(quarantined=True, quarantine_reason=reason)
+        return state
+
+    problems = quarantine.episode_problems(parsed.items, as_of)
+    repeats = quarantine.exact_repeats(parsed.items)
+    for item in parsed.items:
+        if item.index in problems:
+            quarantine.write_episode_row(con, run_id, feed_id, item, problems[item.index])
+    good = [i for i in parsed.items if i.index not in problems and i.index not in repeats]
+    episodes.ingest(con, feed_id, good, run_id, as_of)
+
+    fmt, fields = quarantine.structure_of(parsed)
+    state.update(
+        has_accepted_payload=True, accepted_format=fmt, accepted_fields=",".join(sorted(fields)),
+        quarantined=False, quarantine_reason=None, complete=parsed.complete,
+        episodes_quarantined=len(problems),
+    )
     return state
 
 
