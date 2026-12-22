@@ -124,3 +124,30 @@ Went wrong:
   made `parses_skipped` overcount. Spotted while writing the fix; `poll_log`
   now marks rechecks and the metric leaves them out.
 - Every fixture got its expected decision on the first run of `decide.py`.
+
+## Phase 6: metrics and docs
+
+Built: `metrics.json` (feeds polled, both hit rates, bytes for both arms
+with and without round 1, parses skipped, quarantine rows by reason, SLA
+breaches by feed, decisions by outcome, feeds kept from PROMOTE only by
+quarantined episodes), a CI step that reruns the demo and fails if
+`metrics.json` changes, README numbers and thresholds between markers that a
+test checks against the metrics file and `config.toml`, a test that the
+README's sample output is the real demo output, and `DATA_TERMS.md`.
+
+Went wrong:
+- The AI's first README draft wrote "PROMOTE, RENEW, DROP or NOT_RATED" in
+  the intro: RENEW without its flags, against the Gate 1 rule. Caught by the
+  README test written for that rule, on its first run.
+- podcastindex.org returned HTTP 403 to the automated fetch, so the terms
+  were read from Podcast Index's own GitHub copy (v2.0) instead. DATA_TERMS
+  says so, and lists what could not be confirmed (a named license on the
+  dump, attribution, the datasets page). Not written from memory.
+- Commit order differs from the build prompt's list: the README went in
+  before the README test, because the test needs the markers to exist and
+  every pushed commit should pass.
+- Clean clone: cloned, followed the README, ran demo, dashboard, metrics and
+  pytest. All passed and `metrics.json` was unchanged. The offline rerun used
+  a macOS `sandbox-exec` profile that denies all outbound network except
+  loopback, after a control request to a public site failed inside it. That
+  is not the same as turning Wi-Fi off; the owner can repeat it that way.
