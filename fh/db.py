@@ -165,6 +165,8 @@ CREATE TABLE IF NOT EXISTS health (
     breaks           TEXT,     -- JSON list of closed gaps over the limit
     churn_count      INTEGER,
     churn_events     TEXT,     -- JSON list
+    last_accepted_at TIMESTAMP,-- as_of of the run that accepted the payload this history comes from
+    history_basis    TEXT,     -- current, last_known (feed quarantined or fetch failed), or NULL if none
     checks_tripped   TEXT,     -- comma separated
     PRIMARY KEY (run_id, feed_id)
 );

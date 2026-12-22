@@ -116,10 +116,10 @@ def evaluate_feed(con, cfg, run_id, feed_id, as_of):
     poll = con.execute("SELECT outcome, error FROM poll_log WHERE run_id = ? AND feed_id = ?",
                        [run_id, feed_id]).fetchone()
     state = con.execute("""
-        SELECT has_accepted_payload, quarantined, quarantine_reason, complete, episodes_quarantined
+        SELECT has_accepted_payload, quarantined, quarantine_reason, complete, episodes_quarantined, accepted_at
         FROM feed_state WHERE feed_id = ?
-    """, [feed_id]).fetchone() or (False, False, None, False, 0)
-    has_accepted, quarantined, quarantine_reason, complete, episodes_quarantined = state
+    """, [feed_id]).fetchone() or (False, False, None, False, 0, None)
+    has_accepted, quarantined, quarantine_reason, complete, episodes_quarantined, accepted_at = state
 
     if poll is None:
         fetch_failed, fetch_error = True, "NOT_POLLED"
@@ -154,15 +154,32 @@ def evaluate_feed(con, cfg, run_id, feed_id, as_of):
     churn = recent_churn(con, feed_id, as_of, hc.recent_window_days)
     h["churn_count"] = len(churn)
     h["churn_events"] = churn
+    h["last_accepted_at"] = from_db(accepted_at)
+    h["history_basis"] = history_basis(h, has_accepted)
     h["checks_tripped"] = checks_tripped(h)
     return h
+
+
+def history_basis(h, has_accepted):
+    """Is the stored history what the feed says now, or only what it last said?
+
+    After a quarantined payload or a failed fetch, freshness, breaks and churn
+    still come from the last accepted payload. They must read as "last known"
+    with that payload's date, never as current. A 304 is current: the host
+    told us nothing changed.
+    """
+    if not has_accepted:
+        return None
+    if h["quarantined"] or h["fetch_failed"]:
+        return "last_known"
+    return "current"
 
 
 HEALTH_COLUMNS = [
     "run_id", "feed_id", "as_of", "fetch_failed", "fetch_error", "quarantined", "quarantine_reason",
     "episodes_quarantined", "complete", "episode_count", "short_history", "last_episode_at", "cadence_days",
     "open_gap_days", "stale_limit_days", "dead_limit_days", "freshness", "break_limit_days", "breaks",
-    "churn_count", "churn_events", "checks_tripped",
+    "churn_count", "churn_events", "last_accepted_at", "history_basis", "checks_tripped",
 ]
 
 
@@ -170,6 +187,7 @@ def _row(h):
     out = dict(h)
     out["as_of"] = to_db(h["as_of"])
     out["last_episode_at"] = to_db(h["last_episode_at"])
+    out["last_accepted_at"] = to_db(h["last_accepted_at"])
     for key in ("cadence_days", "open_gap_days", "stale_limit_days", "dead_limit_days", "break_limit_days"):
         if out[key] is not None:
             out[key] = round(out[key], 4)  # stable text in reports, no float noise

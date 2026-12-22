@@ -102,3 +102,33 @@ def test_recheck_keeps_other_reasons_quarantined(h):
     # The one with only a future date is accepted; the one with no audio stays out.
     assert h.health()["episodes_quarantined"] == 1
     assert h.episode_count() == 7
+
+
+# ---- c. history shown after quarantine is last known, not current ----
+
+def test_quarantined_feed_freshness_is_labelled_last_known(h):
+    h.poll(weekly(6))
+    accepted_at = h.as_of
+    h.poll(feed(*[item(n, enclosure=MISSING) for n in range(1, 7)]))
+    got = h.health()
+    assert got["quarantined"] and got["freshness"] == "FRESH"
+    assert got["history_basis"] == "last_known"
+    assert got["last_accepted_at"] == accepted_at
+
+
+def test_failed_fetch_freshness_is_labelled_last_known(h):
+    h.poll(weekly(6))
+    accepted_at = h.as_of
+    h.poll(b"", status=404)
+    got = h.health()
+    assert got["fetch_failed"]
+    assert got["history_basis"] == "last_known"
+    assert got["last_accepted_at"] == accepted_at
+
+
+def test_current_payload_and_304_are_current(h):
+    h.poll(weekly(6), etag='"v1"')
+    assert h.health()["history_basis"] == "current"
+    h.poll(weekly(6), etag='"v1"')
+    assert h.health()["history_basis"] == "current"
+    assert h.health()["last_accepted_at"] == AS_OF
