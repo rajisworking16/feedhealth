@@ -183,6 +183,14 @@ calls, not values learned from data.
 | `poller.backoff_seconds` | <!-- c:poller.backoff_seconds -->2.0<!-- /c --> | Base backoff between retries |
 | `poller.max_retry_after_seconds` | <!-- c:poller.max_retry_after_seconds -->120<!-- /c --> | A longer `Retry-After` gives up for the round |
 | `pacing.live.host_delay_seconds` | <!-- c:pacing.live.host_delay_seconds -->5.0<!-- /c --> | Gap between requests to one host in live runs |
+| `live.seed` | <!-- c:live.seed -->20270104<!-- /c --> | Random seed for the live sample, fixed before the draw |
+| `live.active_days` | <!-- c:live.active_days -->90<!-- /c --> | Active: newest episode within this many days before the dump's date |
+| `live.active_count` | <!-- c:live.active_count -->80<!-- /c --> | Active feeds drawn |
+| `live.dormant_count` | <!-- c:live.dormant_count -->20<!-- /c --> | Dormant feeds drawn |
+| `live.interval_hours` | <!-- c:live.interval_hours -->6<!-- /c --> | Hours between live rounds |
+| `live.rounds` | <!-- c:live.rounds -->12<!-- /c --> | Live rounds planned |
+| `live.late_tolerance_hours` | <!-- c:live.late_tolerance_hours -->3<!-- /c --> | A round starting later than this is missed, not run |
+| `live.min_complete_rounds` | <!-- c:live.min_complete_rounds -->9<!-- /c --> | Fewer finished rounds: the run is incomplete and has no headline |
 
 All limits are exclusive: a value exactly at a limit does not trip it.
 
@@ -229,18 +237,47 @@ are in `reports/metrics.json`.
 
 ## Live metrics
 
-Not run yet. A live run polls real feeds and writes `reports/metrics_live.json`.
-Until that file exists, a test keeps live numbers out of this README.
+Not run yet. The run is planned for <!-- c:live.rounds -->12<!-- /c --> rounds, every <!-- c:live.interval_hours -->6<!-- /c --> hours,
+starting <!-- c:live.start_local -->2027-01-11T00:00<!-- /c --> local time. The rules were committed before the sample was
+drawn; see [LIVE_PLAN.md](LIVE_PLAN.md).
+
+- **What it measures.** A random sample of the Podcast Index, not a real
+  network's catalogue: <!-- c:live.active_count -->80<!-- /c --> feeds whose newest episode was within
+  <!-- c:live.active_days -->90<!-- /c --> days of the dump's date (active) and <!-- c:live.dormant_count -->20<!-- /c --> others (dormant).
+- **Never pooled.** Every live measure is reported for active and dormant
+  separately. The headline savings number comes from the active group only.
+- **Only complete runs get a headline.** If fewer than <!-- c:live.min_complete_rounds -->9<!-- /c --> of <!-- c:live.rounds -->12<!-- /c --> rounds finish,
+  the run is reported as incomplete. Rounds from two runs are never combined.
+- **Bytes over valid pairs.** Bytes are compared only where both arms got a
+  complete, valid response; excluded pairs are counted by reason.
+- **Counts only.** No show names, feed URLs or per-feed results are published.
+- **Holiday gaps.** Breaks and churn count over a <!-- c:health.recent_window_days -->180<!-- /c -->-day window, so a
+  holiday break in late December can still show up as a cadence break in
+  January, even with the start moved to January 11.
+
+Until `reports/metrics_live.json` exists, a test keeps live numbers out of
+this README.
+
+Commands for the live run (they read `config.toml` and keep their data in the
+git-ignored `data/live/`):
+
+```bash
+python -m fh sample --dump PATH --schema                 # show the dump's columns and the mapping
+python -m fh sample --dump PATH --dump-date YYYY-MM-DD   # draw the sample
+python -m fh poll --live                                 # one round, if one is due (launchd runs this)
+python -m fh metrics --live                              # write reports/metrics_live.json, counts only
+python -m fh dashboard --live                            # per-feed table, kept in data/live/
+```
 
 ## Data sources and terms
 
 - **Demo:** synthetic feeds in `data/sample_feeds/`, modelled on real failure
   cases. Every show name and domain is invented (`.example` domains). No real
   feed was copied.
-- **Live (planned):** feed URLs sampled from the Podcast Index public
-  database download, then fetched directly from each feed's own host. See
-  [DATA_TERMS.md](DATA_TERMS.md) for what the Podcast Index terms say and
-  what could not be confirmed.
+- **Live (planned):** feed URLs sampled from the
+  [Podcast Index](https://podcastindex.org) public database download, then
+  fetched directly from each feed's own host. Source data credit: Podcast
+  Index. See [DATA_TERMS.md](DATA_TERMS.md) for the terms that apply.
 
 ## Known limits
 

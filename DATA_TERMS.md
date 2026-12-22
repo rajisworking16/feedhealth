@@ -12,23 +12,27 @@ was copied. It is covered by the repo's MIT license like the code.
 
 ## Podcast Index (planned, for the live run)
 
-The live run will sample feed URLs from the Podcast Index public database
-download. No live run has happened yet, and no Podcast Index data is in this
-repo.
+**Source credit:** the live sample's feed list comes from the
+[Podcast Index](https://podcastindex.org) public database download.
 
-### What was read, and what could not be
+The live run will sample feed URLs from that download. No live run has
+happened yet, and no Podcast Index data is in this repo.
 
-Checked on 2026-12-22, by an automated fetch.
+### Which terms apply
 
-- podcastindex.org, its about page, and api.podcastindex.org all returned
-  HTTP 403 to the automated fetch, so the live site's own terms and datasets
-  pages were **not** read.
-- The API docs at <https://podcastindex-org.github.io/docs-api/> returned no
-  readable content.
-- The terms were read from the copy Podcast Index publishes on GitHub:
-  [terms of service v2.0](https://github.com/Podcastindex-org/terms-of-service/blob/main/v2.0/tos_v2.0.html),
-  marked "Version 2.0 - Effective: October 4, 2026". The live site may differ.
-  Check it before relying on anything here.
+- **Terms:** Podcast Index Terms of Service, **version 2.0**, "Version 2.0 -
+  Effective: October 4, 2026", at
+  <https://github.com/Podcastindex-org/terms-of-service/blob/main/v2.0/tos_v2.0.html>.
+- **Why that version.** The terms repo also holds v1.0 ("Last modified:
+  September 1, 2020") and a v1.1 folder with only a PDF. Its README says:
+  "Currently it stands at version 2.0." The v1.1 PDF could not be read by the
+  automated fetch, so its date was not confirmed there; v1.1 is the older
+  version, not the current one. Rechecked on 2026-12-22.
+- The repo owner read the current terms on the Podcast Index site before
+  approving the download. The automated fetch could not: podcastindex.org,
+  its about page, and api.podcastindex.org returned HTTP 403, and the API
+  docs at <https://podcastindex-org.github.io/docs-api/> returned no readable
+  content.
 
 ### What the v2.0 terms say
 
