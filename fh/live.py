@@ -96,10 +96,27 @@ def load_sample_file(path):
     return sample
 
 
+DIFFERENT_SAMPLE = "this live database holds a different sample; one run is one database"
+
+
+def _sample_rows(sample):
+    return sorted((f["feed_id"], f["url"], f["group"]) for f in sample["feeds"])
+
+
+def _stored_rows(con):
+    return sorted(con.execute("SELECT feed_id, url, grp FROM live_sample").fetchall())
+
+
+def check_database_sample(con, sample):
+    """Raise unless live_sample holds exactly the feeds of sample: same ids, URLs and groups."""
+    if _stored_rows(con) != _sample_rows(sample):
+        raise RuntimeError(DIFFERENT_SAMPLE)
+
+
 def attach_sample(con, sample):
     """Store the sample on the first call; refuse a different one later."""
-    feeds = sorted((f["feed_id"], f["url"], f["group"]) for f in sample["feeds"])
-    stored = sorted(con.execute("SELECT feed_id, url, grp FROM live_sample").fetchall())
+    feeds = _sample_rows(sample)
+    stored = _stored_rows(con)
     if not stored:
         con.executemany("INSERT INTO live_sample VALUES (?, ?, ?)", [list(f) for f in feeds])
         meta = {"seed": sample["seed"], "dump_sha256": sample["dump"]["sha256"], "dump_date": sample["dump"]["date"],
@@ -107,7 +124,7 @@ def attach_sample(con, sample):
         con.executemany("INSERT INTO live_meta VALUES (?, ?)", [[k, str(v)] for k, v in meta.items()])
         return
     if stored != feeds:
-        raise RuntimeError("this live database holds a different sample; one run is one database")
+        raise RuntimeError(DIFFERENT_SAMPLE)
 
 
 def statuses(con):
@@ -379,8 +396,10 @@ def verify_sample(plan_path, sample_path):
 
 
 def publish_metrics(con, cfg, plan_path, sample_path, tz, now, out):
-    """Check the sample against its record, build the metrics, check no feed is named, write them."""
+    """Check the sample against its record and the database, build the metrics, check no
+    feed is named, write them. Nothing is written if any check fails."""
     verify_sample(plan_path, sample_path)
+    check_database_sample(con, load_sample_file(sample_path))
     data = live_metrics(con, cfg, tz, now)
     check_no_feed_named(data, con)
     metrics.write_json(data, out)

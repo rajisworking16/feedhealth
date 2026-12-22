@@ -287,3 +287,21 @@ def test_metrics_are_not_written_unless_the_sample_matches_its_record(run, tmp_p
     sample_path.write_text(sample_path.read_text()[:-1])  # back as recorded
     data = live.publish_metrics(con, cfg, plan, sample_path, UTC, end(cfg), out)
     assert json.loads(out.read_text()) == data
+
+
+@pytest.mark.parametrize("change", [
+    "UPDATE live_sample SET url = url || '?other' WHERE feed_id = 'a1'",
+    "UPDATE live_sample SET grp = 'dormant' WHERE feed_id = 'a1'",
+    "UPDATE live_sample SET feed_id = 'a9' WHERE feed_id = 'a1'",
+    "DELETE FROM live_sample WHERE feed_id = 'd2'",
+    "INSERT INTO live_sample VALUES ('x1', 'http://127.0.0.1:1/x1', 'active')",
+])
+def test_metrics_are_not_written_if_the_database_holds_a_different_sample(run, tmp_path, change):
+    plan, sample_path = plan_and_sample(run, tmp_path)
+    con, cfg = finish(run, [1, 2, 3, 4])
+    live.write_record(plan, sample_path)
+    con.execute(change)  # sample.json still matches its recorded hash; the database doesn't match it
+    out = tmp_path / "metrics_live.json"
+    with pytest.raises(RuntimeError, match="live database holds a different sample"):
+        live.publish_metrics(con, cfg, plan, sample_path, UTC, end(cfg), out)
+    assert not out.exists()

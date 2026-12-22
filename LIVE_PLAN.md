@@ -90,7 +90,8 @@ for approval before the draw. The rules above do not change to fit them.
   of `data/live/sample.json` are added to the end of this file by
   `python -m fh record-sample` and committed. No show names, feed URLs or
   feed ids. `fh metrics --live` refuses to write anything unless
-  `sample.json` still matches the recorded hash.
+  `sample.json` still matches the recorded hash and the live database holds
+  the same feed ids, URLs and groups as `sample.json`.
 - **What is published.** Counts and rates only. No show names, feed URLs or
   per-feed results go in the repo. The live database, the sample list and raw
   payloads stay in `data/live/`, which is git-ignored. Run dates are published

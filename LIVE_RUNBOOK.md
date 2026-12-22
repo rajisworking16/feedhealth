@@ -120,6 +120,12 @@ sudo pmset schedule cancel wake "01/13/27 17:55:00"   # and so on for each liste
 python -m fh metrics --live   # refuses if sample.json no longer matches its recorded hash
 ```
 
+Keep the dump file in `~/projects/feedhealth-data/` and everything in
+`data/live/` (the database, `sample.json`, the log) until the live metrics
+are published and the owner has reviewed them. Don't delete, move or edit
+any of it before then: the metrics check `sample.json` against its recorded
+hash and the database against `sample.json`.
+
 Cancel wakes one at a time: `pmset schedule cancelall` would also remove
 scheduled events you set for other reasons. Then stop `caffeinate` (Ctrl-C in
 its window, if it is still running), turn automatic updates back on, and the
