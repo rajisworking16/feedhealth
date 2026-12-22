@@ -6,7 +6,7 @@ round 1, get more 304s, and report different numbers for the same demo.
 
 from pathlib import Path
 
-from fh import catalogue, db, health, pipeline, poller
+from fh import catalogue, db, decide, health, pipeline, poller
 from fh.config import load_config
 from fh.db import parse_utc
 from fh.fixture_server import FixtureServer, load_manifest, routes_for_round
@@ -44,11 +44,13 @@ def run_demo(db_path=DEMO_DB, cfg=None):
             as_of = parse_utc(r["as_of"])
             pipeline.poll_round(con, cfg, feeds, r["run_id"], r["round"], as_of, client, pacer)
             health.evaluate_run(con, cfg, r["run_id"], as_of, feed_ids)
+            decide.decide_run(con, cfg, r["run_id"])
     return con, manifest
 
 
-def health_table(con, run_id):
+def summary_table(con, run_id):
     return con.execute("""
-        SELECT feed_id, checks_tripped, freshness, cadence_days, open_gap_days, episode_count
-        FROM health WHERE run_id = ? ORDER BY feed_id
+        SELECT h.feed_id, d.label, h.freshness, h.history_basis, h.open_gap_days, d.previous_label, d.previous_as_of
+        FROM health h JOIN decisions d USING (run_id, feed_id)
+        WHERE h.run_id = ? ORDER BY h.feed_id
     """, [run_id]).fetchall()

@@ -170,6 +170,20 @@ CREATE TABLE IF NOT EXISTS health (
     checks_tripped   TEXT,     -- comma separated
     PRIMARY KEY (run_id, feed_id)
 );
+
+-- One call per feed per run, made from that run's health row.
+CREATE TABLE IF NOT EXISTS decisions (
+    run_id         TEXT,
+    feed_id        TEXT,
+    as_of          TIMESTAMP,
+    outcome        TEXT,      -- PROMOTE, RENEW, DROP, NOT_RATED
+    flags          TEXT,      -- WATCH flags, NOT_RATED reasons, or DEAD; comma separated
+    label          TEXT,      -- how the call is shown, flags included
+    evidence       TEXT,      -- JSON list: check, observed, threshold, dates, basis
+    previous_label TEXT,      -- NOT_RATED only: the last rated call, shown as previous
+    previous_as_of TIMESTAMP,
+    PRIMARY KEY (run_id, feed_id)
+);
 """
 
 

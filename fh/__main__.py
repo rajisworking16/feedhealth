@@ -5,16 +5,20 @@ import sys
 
 
 def cmd_demo(args):
-    from fh.demo import health_table, run_demo
+    from fh.demo import run_demo, summary_table
 
     con, manifest = run_demo()
     last = manifest["rounds"][-1]
-    print(f"Demo finished: {len(manifest['rounds'])} rounds. Health as of {last['as_of']} ({last['run_id']}):\n")
-    print(f"{'feed':22} {'checks tripped':32} {'freshness':9} {'cadence d':>9} {'open gap d':>10} {'eps':>4}")
-    for feed_id, tripped, fresh, cadence, gap, count in health_table(con, last["run_id"]):
-        cadence = "" if cadence is None else f"{cadence:.1f}"
+    print(f"Demo finished: {len(manifest['rounds'])} rounds. Calls as of {last['as_of']} ({last['run_id']}).")
+    print("Demo data is synthetic. These calls show the rules working, not a result.\n")
+    print(f"{'feed':20} {'call':38} {'freshness':24} {'open gap d':>10}")
+    for feed_id, call, fresh, basis, gap, prev, prev_at in summary_table(con, last["run_id"]):
+        if fresh and basis == "last_known":
+            fresh = f"{fresh} (last known)"
         gap = "" if gap is None else f"{gap:.1f}"
-        print(f"{feed_id:22} {tripped or '-':32} {fresh or '':9} {cadence:>9} {gap:>10} {count:>4}")
+        print(f"{feed_id:20} {call:38} {fresh or '':24} {gap:>10}")
+        if prev:
+            print(f"{'':20}   previous: {prev} as of {prev_at:%Y-%m-%d}")
     return 0
 
 

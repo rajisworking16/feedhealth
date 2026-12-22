@@ -24,6 +24,11 @@ class HealthConfig:
 
 
 @dataclass(frozen=True)
+class DecideConfig:
+    max_quarantined_episodes: int
+
+
+@dataclass(frozen=True)
 class QuarantineConfig:
     structure_missing_share: float
 
@@ -41,6 +46,7 @@ class PollerConfig:
 @dataclass(frozen=True)
 class Config:
     health: HealthConfig
+    decide: DecideConfig
     quarantine: QuarantineConfig
     poller: PollerConfig
     host_delay_seconds: dict  # pacing mode name -> seconds between requests to one host
@@ -51,6 +57,7 @@ def load_config(path=DEFAULT_PATH):
         raw = tomllib.load(f)
     return Config(
         health=HealthConfig(**raw["health"]),
+        decide=DecideConfig(**raw["decide"]),
         quarantine=QuarantineConfig(**raw["quarantine"]),
         poller=PollerConfig(**raw["poller"]),
         host_delay_seconds={

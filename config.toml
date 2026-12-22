@@ -19,6 +19,11 @@ break_multiplier = 3.0
 # Cadence breaks and GUID churn only count if they happened in this many days before as_of.
 recent_window_days = 180
 
+[decide]
+# PROMOTE needs no more than this many quarantined episodes in the last accepted
+# payload. Above it the call is RENEW with WATCH: EPISODES_QUARANTINED.
+max_quarantined_episodes = 0
+
 [quarantine]
 # A required field that the last accepted payload had, now missing from more
 # than this share of items, quarantines the whole feed as STRUCTURE_CHANGED.
