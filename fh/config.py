@@ -48,6 +48,7 @@ class PollerConfig:
 class LiveConfig:
     seed: int
     active_days: float
+    active_future_days: float
     active_count: int
     dormant_count: int
     start_local: str

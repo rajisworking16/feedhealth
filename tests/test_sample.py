@@ -36,7 +36,7 @@ def row(i, url=None, dead=0, episodes=10, newest=None, enclosure="https://cdn.x.
 
 def groups(rows, tmp_path):
     con = sample.connect_dump(make_dump(tmp_path / "dump.db", rows))
-    return sample.build_groups(sample.load_rows(con), DUMP_DATE, LIVE.active_days)
+    return sample.build_groups(sample.load_rows(con), DUMP_DATE, LIVE.active_days, LIVE.active_future_days)
 
 
 def test_pool_rules(tmp_path):
@@ -99,11 +99,35 @@ def test_active_boundary_is_90_days_before_the_dump_date(tmp_path):
     assert [r["id"] for r in active] == [1] and [r["id"] for r in dormant] == [2]
 
 
-def test_newest_after_the_dump_date_is_active_and_counted(tmp_path):
-    rows = [row(1, newest=ts(MIDNIGHT + timedelta(days=3))), row(2, newest=ts(MIDNIGHT + timedelta(hours=23)))]
-    active, _, counts = groups(rows, tmp_path)
-    assert len(active) == 2
-    assert counts["active_with_newest_after_dump_date"] == 1  # the one on the dump date itself is not "after"
+# Corrected before the draw: a newest episode up to 1 day after the dump date
+# is active, anything later is dormant. The test this replaces had a date 3
+# days ahead counting as active, which the corrected rule makes dormant.
+
+NEXT_DAY = MIDNIGHT + timedelta(days=1)       # 2027-01-06 00:00 UTC, the first moment "after" the dump date
+LIMIT = MIDNIGHT + timedelta(days=2)          # 2027-01-07 00:00 UTC, the first moment past the 1-day allowance
+
+
+def test_newest_up_to_one_day_after_the_dump_date_is_active_and_counted(tmp_path):
+    rows = [row(1, newest=ts(MIDNIGHT + timedelta(hours=23))),  # on the dump date: not "after"
+            row(2, newest=ts(NEXT_DAY)),
+            row(3, newest=ts(LIMIT) - 1)]
+    active, dormant, counts = groups(rows, tmp_path)
+    assert [r["id"] for r in active] == [1, 2, 3] and dormant == []
+    assert counts["active_with_newest_after_dump_date"] == 2
+    assert counts["dormant_with_newest_too_far_ahead"] == 0
+
+
+def test_newest_more_than_one_day_after_the_dump_date_is_dormant_and_counted(tmp_path):
+    rows = [row(1, newest=ts(LIMIT)), row(2, newest=ts(MIDNIGHT + timedelta(days=3))),
+            row(3, newest=ts(MIDNIGHT + timedelta(days=4000)))]
+    active, dormant, counts = groups(rows, tmp_path)
+    assert active == [] and [r["id"] for r in dormant] == [1, 2, 3]
+    assert counts["dormant_with_newest_too_far_ahead"] == 3
+    assert counts["active_with_newest_after_dump_date"] == 0
+
+
+def test_the_allowance_is_one_day():
+    assert LIVE.active_future_days == 1
 
 
 def test_no_readable_newest_date_is_dormant(tmp_path):

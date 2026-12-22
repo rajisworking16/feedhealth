@@ -186,6 +186,7 @@ calls, not values learned from data.
 | `pacing.live.host_delay_seconds` | <!-- c:pacing.live.host_delay_seconds -->5.0<!-- /c --> | Gap between requests to one host in live runs |
 | `live.seed` | <!-- c:live.seed -->20270104<!-- /c --> | Random seed for the live sample, fixed before the draw |
 | `live.active_days` | <!-- c:live.active_days -->90<!-- /c --> | Active: newest episode within this many days before the dump's date |
+| `live.active_future_days` | <!-- c:live.active_future_days -->1<!-- /c --> | ...or no more than this many days after it; later is dormant |
 | `live.active_count` | <!-- c:live.active_count -->80<!-- /c --> | Active feeds drawn |
 | `live.dormant_count` | <!-- c:live.dormant_count -->20<!-- /c --> | Dormant feeds drawn |
 | `live.interval_hours` | <!-- c:live.interval_hours -->6<!-- /c --> | Hours between live rounds |
@@ -244,7 +245,8 @@ drawn; see [LIVE_PLAN.md](LIVE_PLAN.md).
 
 - **What it measures.** A random sample of the Podcast Index, not a real
   network's catalogue: <!-- c:live.active_count -->80<!-- /c --> feeds whose newest episode was within
-  <!-- c:live.active_days -->90<!-- /c --> days of the dump's date (active) and <!-- c:live.dormant_count -->20<!-- /c --> others (dormant).
+  <!-- c:live.active_days -->90<!-- /c --> days before the dump's date, or up to <!-- c:live.active_future_days -->1<!-- /c --> day after it (active), and
+  <!-- c:live.dormant_count -->20<!-- /c --> others (dormant).
 - **Never pooled.** Every live measure is reported for active and dormant
   separately. The headline savings number comes from the active group only.
 - **Only complete runs get a headline.** If fewer than <!-- c:live.min_complete_rounds -->9<!-- /c --> of <!-- c:live.rounds -->12<!-- /c --> rounds finish,

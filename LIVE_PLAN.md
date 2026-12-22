@@ -30,10 +30,19 @@ reported.
    spaces. How many were seen and how many were kept is reported; a drawn
    one stays in the sample and is logged as FETCH_FAILED with INVALID_URL.
 5. **Split.** Active: newest episode on or after the dump date minus
-   `active_days` (90). A newest episode dated after the dump date also counts
-   as active, since a scheduled episode means someone is maintaining the feed;
-   how many there are is reported. Dormant: everything else, including entries
-   with no readable newest episode date.
+   `active_days` (90), and no more than `active_future_days` (1) after the
+   dump date. In UTC, with dump date D: from D minus 90 days at 00:00, up to
+   but not including D + 2 days at 00:00, so an episode dated any time on the
+   day after D is active. How many active feeds have a newest episode after
+   D is reported. Dormant: everything else, including entries with no
+   readable newest episode date and entries dated further ahead; both counts
+   are reported.
+
+   *Corrected before the draw.* The first version of this rule counted every
+   newest episode after the dump date as active, however far ahead. A date
+   years in the future is more likely a broken date than a maintained feed,
+   so the allowance is now 1 day. No dump had been downloaded and no sample
+   drawn when this changed.
 6. **Draw.** Each group sorted by id. One `random.Random(seed)` with seed
    20270104 draws `active_count` (80) from active, then `dormant_count` (20)
    from dormant.

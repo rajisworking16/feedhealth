@@ -115,14 +115,21 @@ def is_dead(r):
         return False
 
 
-def build_groups(rows, dump_date, active_days):
-    """Steps 2 to 5. Returns (active, dormant, counts); groups are lists of rows sorted by id."""
+def build_groups(rows, dump_date, active_days, future_days):
+    """Steps 2 to 5. Returns (active, dormant, counts); groups are lists of rows sorted by id.
+
+    Active: newest episode from midnight UTC of the dump date minus
+    active_days, up to but not including midnight UTC that ends the dump date
+    plus future_days. With future_days = 1, an episode dated any time on the
+    day after the dump date is active; from the day after that, dormant.
+    """
     counts = {"rows_in_dump": 0, "left_out_by_pool_rules": 0, "dead": 0, "duplicates": 0,
               "active_pool": 0, "dormant_pool": 0, "active_with_newest_after_dump_date": 0,
-              "dormant_with_no_newest_date": 0, "unparseable_urls_seen": 0, "unparseable_urls_kept": 0}
-    cutoff = datetime(dump_date.year, dump_date.month, dump_date.day, tzinfo=timezone.utc) - timedelta(
-        days=active_days)
-    dump_day = datetime(dump_date.year, dump_date.month, dump_date.day, tzinfo=timezone.utc) + timedelta(days=1)
+              "dormant_with_newest_too_far_ahead": 0, "dormant_with_no_newest_date": 0, "unparseable_urls_seen": 0, "unparseable_urls_kept": 0}
+    midnight = datetime(dump_date.year, dump_date.month, dump_date.day, tzinfo=timezone.utc)
+    cutoff = midnight - timedelta(days=active_days)
+    after_dump_date = midnight + timedelta(days=1)
+    too_far_ahead = after_dump_date + timedelta(days=future_days)
     seen_urls, seen_guids = set(), set()
     active, dormant = [], []
     # Rows come sorted by id, so the first of any duplicate set is the lowest id.
@@ -147,14 +154,16 @@ def build_groups(rows, dump_date, active_days):
         if guid:
             seen_guids.add(guid)
         newest = to_datetime(r["newest_pub"])
-        if newest is not None and newest >= cutoff:
+        if newest is not None and cutoff <= newest < too_far_ahead:
             active.append(r)
-            if newest >= dump_day:
+            if newest >= after_dump_date:
                 counts["active_with_newest_after_dump_date"] += 1
         else:
             dormant.append(r)
             if newest is None:
                 counts["dormant_with_no_newest_date"] += 1
+            elif newest >= too_far_ahead:
+                counts["dormant_with_newest_too_far_ahead"] += 1
     counts["active_pool"], counts["dormant_pool"] = len(active), len(dormant)
     return active, dormant, counts
 
@@ -178,13 +187,15 @@ def make_sample(dump_path, dump_date, live_cfg, table=TABLE, columns=COLUMNS):
     if missing:
         raise SampleError(f"dump has no column for: {', '.join(missing)}; confirm the mapping first")
     con = connect_dump(dump_path)
-    active, dormant, counts = build_groups(load_rows(con, table, columns), dump_date, live_cfg.active_days)
+    active, dormant, counts = build_groups(load_rows(con, table, columns), dump_date, live_cfg.active_days,
+                                           live_cfg.active_future_days)
     feeds = draw(active, dormant, live_cfg)
     return {
         "dump": {"file": Path(dump_path).name, "sha256": sha256_file(dump_path), "date": dump_date.isoformat(),
                  "table": table, "columns": columns},
         "seed": live_cfg.seed,
         "active_days": live_cfg.active_days,
+        "active_future_days": live_cfg.active_future_days,
         "counts": counts,
         "feeds": feeds,
     }
