@@ -129,3 +129,27 @@ def test_status_line():
     assert "Status: built, awaiting audit." in README
     for banned in ("deployed", "in production", "used by a network"):
         assert banned not in README.lower()
+
+
+def christmas_problems(text):
+    """Live numbers whose paragraph or list item doesn't say the run was over Christmas.
+
+    The live run was December 24 to 26, when fewer new episodes may raise the
+    savings, so no live number may appear without that caveat beside it.
+    """
+    problems = []
+    for block in re.split(r"\n\s*\n|\n(?=\s*[-*] )", text):
+        keys = [k for k, _ in metric_markers(block) if k.startswith("live.")]
+        if keys and "Christmas" not in block:
+            problems += keys
+    return problems
+
+
+def test_every_live_number_sits_next_to_the_christmas_caveat():
+    assert christmas_problems(README) == []
+
+
+def test_a_live_number_without_the_christmas_caveat_is_caught():
+    text = ("Intro.\n\n- Saved <!-- m:live.headline.bytes_saved_share -->x<!-- /m --> of bytes.\n"
+            "- Over Christmas, savings may be higher: <!-- m:live.run.rounds_completed -->12<!-- /m --> rounds.\n")
+    assert christmas_problems(text) == ["live.headline.bytes_saved_share"]

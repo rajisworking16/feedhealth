@@ -23,9 +23,9 @@ def test_planned_times_follow_local_start_every_six_hours():
     tz = ZoneInfo("Europe/Berlin")  # any fixed zone; the run uses the machine's own
     planned = live.planned_times(BASE.live, tz)
     assert len(planned) == 12
-    assert planned[0] == datetime(2027, 1, 10, 23, tzinfo=UTC)  # 2027-01-11 00:00 in UTC+1
+    assert planned[0] == datetime(2026, 12, 23, 23, tzinfo=UTC)  # 2026-12-24 00:00 in UTC+1
     assert all(b - a == 6 * HOUR for a, b in zip(planned, planned[1:]))
-    assert planned[-1].astimezone(tz) == datetime(2027, 1, 13, 18, tzinfo=tz)
+    assert planned[-1].astimezone(tz) == datetime(2026, 12, 26, 18, tzinfo=tz)
 
 
 PLANNED = [datetime(2027, 1, 11, tzinfo=UTC) + 6 * HOUR * i for i in range(12)]

@@ -240,7 +240,7 @@ are in `reports/metrics.json`.
 ## Live metrics
 
 Not run yet. The run is planned for <!-- c:live.rounds -->12<!-- /c --> rounds, every <!-- c:live.interval_hours -->6<!-- /c --> hours,
-starting <!-- c:live.start_local -->2027-01-11T00:00<!-- /c --> local time. The rules were committed before the sample was
+starting <!-- c:live.start_local -->2026-12-24T00:00<!-- /c --> local time. The rules were committed before the sample was
 drawn; see [LIVE_PLAN.md](LIVE_PLAN.md).
 
 - **What it measures.** A random sample of the Podcast Index, not a real
@@ -259,9 +259,14 @@ drawn; see [LIVE_PLAN.md](LIVE_PLAN.md).
   can't be separated from time of day. `metrics_live.json` lists the first
   arm and planned time for every round.
 - **Counts only.** No show names, feed URLs or per-feed results are published.
+- **Over Christmas.** The run is December 24 to 26, moved forward by the
+  owner before the draw to finish sooner. Fewer new episodes may come out
+  over Christmas, which means more 304s and may raise the savings. Every
+  live number in this README sits next to this caveat; a test checks it.
 - **Holiday gaps.** Breaks and churn count over a <!-- c:health.recent_window_days -->180<!-- /c -->-day window, so a
-  holiday break in late December can still show up as a cadence break in
-  January, even with the start moved to January 11.
+  holiday break can show up as a cadence break.
+- **Another run.** If the run is repeated later, both runs are reported, each
+  on its own, never combined.
 
 Until `reports/metrics_live.json` exists, a test keeps live numbers out of
 this README.

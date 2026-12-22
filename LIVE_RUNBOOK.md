@@ -13,7 +13,7 @@ cd ~/projects/feedhealth && source .venv/bin/activate
 ## Times in the log are UTC
 
 Every call writes a first line like
-`fh poll --live at 2027-01-11T06:00:04+00:00`. That time is UTC, not local
+`fh poll --live at 2026-12-24T06:00:04+00:00`. That time is UTC, not local
 time. To see each round's planned local time next to its UTC time:
 
 ```bash
@@ -46,7 +46,7 @@ The sample must already be drawn, so `data/live/sample.json` exists.
    including downloading updates, installing macOS updates, and installing
    Security Responses and system files. An update can restart the Mac in the
    middle of the run. Turn them back on after removal.
-3. **Load the job by January 8.**
+3. **Load the job by 11:00 local on December 23.**
    ```bash
    python tools/live/make_plist.py > ~/Library/LaunchAgents/local.feedhealth.poll.plist
    plutil -lint ~/Library/LaunchAgents/local.feedhealth.poll.plist
@@ -54,12 +54,13 @@ The sample must already be drawn, so `data/live/sample.json` exists.
    launchctl print gui/$(id -u)/local.feedhealth.poll | head -20
    ```
    Until round 1, every scheduled call writes `before round 1` to
-   `data/live/launchd.log` and sends nothing. Check the next day that there is
-   one such pair of lines for each planned time (00:00, 06:00, 12:00 and 18:00
-   local, shown in UTC).
-4. **Sleep test on January 9.** This checks that a planned time the Mac sleeps
-   through still runs on wake, which the rehearsal could not test.
-   - Pick a planned time, such as 12:00 local. Make sure `caffeinate` is not
+   `data/live/launchd.log` and sends nothing. Check that the 12:00 and 18:00
+   local calls on December 23 each wrote that pair of lines (times shown in
+   UTC).
+4. **Sleep test across 12:00 on December 23.** This checks that a planned
+   time the Mac sleeps through still runs on wake, which the rehearsal could
+   not test.
+   - Use the 12:00 local planned time. Make sure `caffeinate` is not
      running and no `pmset` wake is set for that time (`pmset -g sched`).
    - About 10 minutes before, put the Mac to sleep (Apple menu, Sleep, or
      close the lid with no external display). Leave it asleep until at least
@@ -71,26 +72,28 @@ The sample must already be drawn, so `data/live/sample.json` exists.
      ```
    - Pass: a new `fh poll --live at ...` line with a UTC time after you woke
      the Mac, followed by `before round 1`, and the pmset log shows a real
-     Sleep then Wake around the planned time. If no line appears, stop and
-     report it before January 11.
+     Sleep then Wake around the planned time.
+   - If the job wasn't loaded by 11:00, or no line appears: boot the job out
+     (`launchctl bootout gui/$(id -u)/local.feedhealth.poll`) so round 1
+     never runs, and report it. The run is not started late or moved.
 
-## During the run (January 10 to 13)
+## During the run (December 23 to 26)
 
 - Keep the Mac plugged in. In System Settings, Battery, Options, turn on
   "Prevent automatic sleeping on power adapter when the display is off".
   Keep the lid open, or closed only with an external display attached.
-- By 23:00 local on January 10, start this in a Terminal window and leave the
+- By 23:00 local on December 23, start this in a Terminal window and leave the
   window open:
   ```bash
   caffeinate -is -t 262800
   ```
-  262800 seconds is 73 hours. Started at 23:00 on January 10, it runs to
-  00:00 on January 14, past round 12's late limit (21:00 on January 13).
+  262800 seconds is 73 hours. Started at 23:00 on December 23, it runs to
+  00:00 on December 27, past round 12's late limit (21:00 on December 26).
 - Optional backup: wake the Mac 5 minutes before each round.
   ```bash
-  for t in "01/10/27 23:55:00" "01/11/27 05:55:00" "01/11/27 11:55:00" "01/11/27 17:55:00" \
-           "01/11/27 23:55:00" "01/12/27 05:55:00" "01/12/27 11:55:00" "01/12/27 17:55:00" \
-           "01/12/27 23:55:00" "01/13/27 05:55:00" "01/13/27 11:55:00" "01/13/27 17:55:00"; do
+  for t in "12/23/26 23:55:00" "12/24/26 05:55:00" "12/24/26 11:55:00" "12/24/26 17:55:00" \
+           "12/24/26 23:55:00" "12/25/26 05:55:00" "12/25/26 11:55:00" "12/25/26 17:55:00" \
+           "12/25/26 23:55:00" "12/26/26 05:55:00" "12/26/26 11:55:00" "12/26/26 17:55:00"; do
     sudo pmset schedule wake "$t"
   done
   pmset -g sched
@@ -106,9 +109,9 @@ The sample must already be drawn, so `data/live/sample.json` exists.
 
 Boot the job out only after the log shows round 12 is settled: either
 `round 12 done`, or `round 12 recorded as missed`. If neither has appeared
-by 00:15 local on January 14, leave the job loaded and report what the log
+by 00:15 local on December 27, leave the job loaded and report what the log
 shows. Running `python -m fh poll --live` by hand is safe after 21:00 on
-January 13: past round 12's late limit it sends no requests and only records
+December 26: past round 12's late limit it sends no requests and only records
 the miss.
 
 ```bash
@@ -116,7 +119,7 @@ grep -E "round 12 (done|recorded as missed)" data/live/launchd.log
 launchctl bootout gui/$(id -u)/local.feedhealth.poll
 rm ~/Library/LaunchAgents/local.feedhealth.poll.plist
 pmset -g sched    # cancel each wake you set, one at a time:
-sudo pmset schedule cancel wake "01/13/27 17:55:00"   # and so on for each listed
+sudo pmset schedule cancel wake "12/26/26 17:55:00"   # and so on for each listed
 python -m fh metrics --live   # refuses if sample.json no longer matches its recorded hash
 ```
 

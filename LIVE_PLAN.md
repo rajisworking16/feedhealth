@@ -55,8 +55,16 @@ for approval before the draw. The rules above do not change to fit them.
 
 ## Schedule
 
-- Round 1 at 2027-01-11 00:00 in the polling machine's local time, then every
-  6 hours: 12 rounds, ending 2027-01-13 18:00 local.
+- Round 1 at 2026-12-24 00:00 in the polling machine's local time, then every
+  6 hours: 12 rounds, ending 2026-12-26 18:00 local.
+- *Schedule change, before the draw.* The run was planned to start on
+  2027-01-11. The owner moved it to 2026-12-24 to finish sooner, before any
+  dump was downloaded or any sample drawn. The interval, number of rounds,
+  seed, sample sizes and measurement rules did not change. The run now falls
+  over Christmas, when fewer new episodes may be published; that can raise
+  the savings, and every published live number says so.
+- *A later run.* If the run is repeated later, it uses its own live database
+  and both runs are reported, each on its own. They are never combined.
 - Each round runs both arms. The arm that goes first alternates: odd rounds
   conditional first, even rounds naive first. For each feed, its two requests
   are sent back to back. Odd rounds fall at 00:00 and 12:00 local and even
