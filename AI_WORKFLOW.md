@@ -71,3 +71,24 @@ Went wrong:
 - Design call to review: when two different items share a GUID, both are
   quarantined, since we can't tell which one owns it. An exact repeat of the
   same item is treated as one item, not a conflict.
+
+## Phase 4: health engine
+
+Built: cadence learned as the median of recent gaps with a one-day floor,
+freshness on the open gap (FRESH, STALE, DEAD with a 45-day dead floor),
+cadence breaks on closed gaps inside a 180-day window with a season-change
+note, recent GUID churn, a `checks_tripped` list per feed, and `fh demo`
+running all three rounds offline.
+
+Went wrong:
+- The first draft of `cadence_breaks` sorted `(pub_date, season)` tuples.
+  Two episodes with the same timestamp would then compare their seasons, and
+  `None < 2` raises TypeError. Caught on review before the first run; fixed
+  to sort on the date alone, and a test covers it.
+- Planned commit split (freshness, then breaks and churn) was not followed:
+  the engine was written as one file. Committed as one rather than faking the
+  split.
+- To check the boundary tests were not vacuous, each threshold comparison was
+  flipped (`>` to `>=` and back) one at a time. All five mutations made a test
+  fail. Not committed; it's a one-off check.
+- Every fixture tripped exactly its own check on the first demo run.
