@@ -243,3 +243,73 @@ Found while fixing these, not by the review:
 Why the rehearsal missed them: it used the fixture server's well-formed
 URLs, fast responses, and a schedule where a poll call always ran after
 each round. None of these bugs show up under those conditions.
+
+## Live run: download, draw, and the stopped December start
+
+These notes were kept outside the repo while the checkout was frozen and
+moved here when the freeze was lifted.
+
+- **First schedule change.** The owner moved the run to 2026-12-24 through
+  2026-12-26 before any download or draw (`afb78cc`). README, LIVE_PLAN.md
+  and the runbook followed, with a README test that failed if a live number
+  sat without a Christmas caveat.
+- **Download, 2026-12-22.** The dump was 1,863,026,562 bytes, Last-Modified
+  Sat, 19 Dec 2026 23:30:21 GMT. The first attempt was cut off by an HTTP/2
+  stream reset at 107 MB (curl exit 92). The resume script then stopped on
+  its first check because of the AI's own bug: it compared the
+  Last-Modified header case-sensitively, and HTTP/1.1 returns it
+  capitalised. Fixed, then the download was resumed with byte ranges over
+  HTTP/1.1, after checking each time that Last-Modified was unchanged. The
+  MD5 matched the server's published value. The archive held one file and
+  was listed before it was extracted.
+- **Dump findings,** none of which changed a rule: dead is 0 on every row;
+  no newest date is later than the dump; some rows carry the index's
+  `duplicateOf` and most of those pass our rules (counts in LIVE_PLAN.md).
+  These were counted with a read-only query in the scratchpad, not by repo
+  code.
+- **The draw.** The sample was drawn once (`bc5884f`) and record-sample was
+  run. Before committing, the added text was checked against all 100 drawn
+  URLs, their ids as whole words, and their dump titles: no hits.
+- **Judgement calls left for review.** The record's count table is in
+  alphabetical order, because `sample.json` is written with sorted keys; it
+  was left as generated, not hand-edited. The dump-finding counts were first
+  typed into the README from the probe output. That broke the README's
+  number rule, which the marker test didn't cover; see below.
+
+### The December start was stopped
+
+The job was loaded the evening before the planned sleep test, running
+`bc5884f`, and ran twice, both times before round 1, which sends nothing.
+The next morning there were no log lines for the next two planned times.
+
+- **Caught by outside review, then corrected by evidence.** The reviewer
+  first called this a failed sleep test. The AI's evidence showed the Mac
+  had been off, not asleep: the login records show a shutdown shortly after
+  the last logged call and a boot the next afternoon; the power log has no
+  sleep or wake in between; and the system log shows Shut Down chosen from
+  the menu and confirmed two seconds later. So the sleep test never ran.
+- **The job didn't come back after the restart.** It was not loaded after
+  login, and nobody had booted it out. The system log shows why: at login,
+  macOS Background Task Management refused it ("Legacy job is not allowed
+  to launch"). Its own entry was allowed, but the effective setting came
+  from the entry for the developer of the Python it runs, which was off.
+  Loading it by hand with `launchctl bootstrap` had worked the evening
+  before, so that path appears not to apply the same check; that part is
+  inferred, not shown in the log.
+- **The AI's own mistakes in the investigation.** Its first searches of the
+  system log ran zsh's builtin `log` instead of `/usr/bin/log`, returned
+  nothing, and it reported that the log had nothing about the shutdown.
+  That was wrong, and was corrected once the real tool was used. It also
+  missed in the first report that the reviewer's suggested `pmset` grep
+  matches apps' "Wake Lock" lines; the runbook now uses a pattern that
+  matches only real sleep and wake events.
+- **What changed.** The owner moved the run to 2027-01-11 through
+  2027-01-13, after the draw and before any request, without redrawing.
+  The launchd job now checks every 5 minutes and at load instead of once at
+  each planned time (`56c06fd`), so a sleep, a restart or a late login
+  inside the late limit no longer costs a round. The Christmas caveat was
+  replaced by one saying the run is two weeks after the holidays
+  (`b44fa7e`). The hand-typed dump counts left the README, with a test
+  against any comma-grouped count outside a marker (`9a44e5c`). The
+  runbook gained a sleep test and a restart test, both to pass by
+  January 9, and steps for a shutdown during the run (`3424a78`).
