@@ -104,3 +104,50 @@ for approval before the draw. The rules above do not change to fit them.
   per-feed results go in the repo. The live database, the sample list and raw
   payloads stay in `data/live/`, which is git-ignored. Run dates are published
   as dates, without times.
+
+## Dump findings
+
+Found when the dump was checked, before the draw. None of them changed a
+rule; the sample was drawn with the rules above as written.
+
+- **The dead step removed 0 feeds.** The `dead` column is 0 on every one of
+  the 4,795,513 rows, so step 3 drops nothing. Dead and broken feeds stay in
+  the pools, mostly in dormant, and will show up as FETCH_FAILED.
+- **No newest date is later than the dump.** The latest `newestItemPubdate`
+  is 2026-12-19 23:22 UTC, so the dump appears to cap dates at its build
+  time. The 1-day allowance in step 5 never applied: both future-date counts
+  are 0.
+- **The index flags duplicates our rule doesn't read.** 5,000 rows carry the
+  id of another row in `duplicateOf`. Step 4 matches on URL and GUID only,
+  and 4,453 of those 5,000 rows pass every rule (1,624 active, 2,829
+  dormant). For 261 of them the row they point to is also in a pool.
+  Counted with a read-only query on the dump, not by `fh sample`.
+
+<!-- sample-record -->
+## Sample record
+
+Written by `python -m fh record-sample` from `data/live/sample.json` after
+the draw, and committed before the job was loaded. Counts only: no show
+names, feed URLs or feed ids.
+
+- Dump date: 2026-12-19
+- Dump SHA-256: `e85ce893734602f87e54238a693f7827c31d1031daf7a1364bbb21bbe7b84b57`
+- Sample file SHA-256: `6adc1c2df107102def1f33ba4bc6800d28e432da8d86f57f4fd5a7f92bd5b0cf`
+- Seed: 20270104
+- Drawn: 80 active, 20 dormant
+
+| Step | Count |
+|---|---:|
+| `active_pool` | 434,147 |
+| `active_with_newest_after_dump_date` | 0 |
+| `dead` | 0 |
+| `dormant_pool` | 4,095,801 |
+| `dormant_with_newest_too_far_ahead` | 0 |
+| `dormant_with_no_newest_date` | 29,462 |
+| `duplicates` | 26,424 |
+| `left_out_by_pool_rules` | 239,141 |
+| `rows_in_dump` | 4,795,513 |
+| `unparseable_urls_kept` | 0 |
+| `unparseable_urls_seen` | 0 |
+
+<!-- /sample-record -->
