@@ -60,7 +60,7 @@ active_future_days = 1
 active_count = 80
 dormant_count = 20
 # Round 1, in the polling machine's local time. Stored and reported in UTC.
-start_local = "2026-12-24T00:00"
+start_local = "2027-01-11T00:00"
 interval_hours = 6
 rounds = 12
 # launchd starts `fh poll --live` this often, and once when the job is loaded

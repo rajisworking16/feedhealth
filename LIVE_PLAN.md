@@ -55,14 +55,29 @@ for approval before the draw. The rules above do not change to fit them.
 
 ## Schedule
 
-- Round 1 at 2026-12-24 00:00 in the polling machine's local time, then every
-  6 hours: 12 rounds, ending 2026-12-26 18:00 local.
-- *Schedule change, before the draw.* The run was planned to start on
+- Round 1 at 2027-01-11 00:00 in the polling machine's local time, then every
+  6 hours: 12 rounds, ending 2027-01-13 18:00 local.
+- *First schedule change, before the draw.* The run was planned to start on
   2027-01-11. The owner moved it to 2026-12-24 to finish sooner, before any
-  dump was downloaded or any sample drawn. The interval, number of rounds,
-  seed, sample sizes and measurement rules did not change. The run now falls
-  over Christmas, when fewer new episodes may be published; that can raise
-  the savings, and every published live number says so.
+  dump was downloaded or any sample drawn.
+- *Second schedule change, after the draw and before any request.* The
+  owner moved the run back to 2027-01-11. The checks the day before the
+  December start failed: the Mac was shut down overnight, so the planned
+  sleep test never ran, and after the restart macOS did not load the job at
+  login. Starting the next day would have meant a run that could not survive
+  a sleep or a restart. The new date leaves time for a real sleep test and a
+  restart test first, with the job changed to check every 5 minutes and at
+  login (below). No request had been sent to any feed: the job had only run
+  before round 1, which sends nothing.
+- *What did not change.* The sample was not redrawn and `sample.json` was not
+  touched. Active and dormant were set from the 2026-12-19 dump, so by
+  round 1 that split is more than three weeks old: active means a newest
+  episode within 90 days before December 19, 2026. Some active feeds will
+  have gone quiet since and some dormant ones may have started again. The
+  interval, number of rounds, seed, sample sizes and measurement rules are
+  unchanged. The run falls about two weeks after the Christmas and New Year
+  holidays, when some shows may still be on a break; that can raise the
+  savings, and every published live number says so.
 - *A later run.* If the run is repeated later, it uses its own live database
   and both runs are reported, each on its own. They are never combined.
 - Each round runs both arms. The arm that goes first alternates: odd rounds
