@@ -63,6 +63,9 @@ dormant_count = 20
 start_local = "2026-12-24T00:00"
 interval_hours = 6
 rounds = 12
+# launchd starts `fh poll --live` this often, and once when the job is loaded
+# (at login). Each call runs at most the round that is due; most do nothing.
+launch_check_seconds = 300
 # A round that starts more than this late is recorded as missed, never run.
 late_tolerance_hours = 3
 # Fewer completed rounds than this: the run is incomplete and gets no headline.

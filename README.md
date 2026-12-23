@@ -251,6 +251,9 @@ drawn; see [LIVE_PLAN.md](LIVE_PLAN.md).
   separately. The headline savings number comes from the active group only.
 - **Only complete runs get a headline.** If fewer than <!-- c:live.min_complete_rounds -->9<!-- /c --> of <!-- c:live.rounds -->12<!-- /c --> rounds finish,
   the run is reported as incomplete. Rounds from two runs are never combined.
+- **Late and missed rounds.** launchd checks every <!-- c:live.launch_check_seconds -->300<!-- /c --> seconds, and once
+  at login, whether a round is due. A round may start up to <!-- c:live.late_tolerance_hours -->3<!-- /c --> hours
+  late; after that it is recorded as missed and never run.
 - **Bytes over valid pairs.** Bytes are compared only where both arms got a
   complete, valid response; excluded pairs are counted by reason.
 - **Arm order and time of day are tied.** Odd rounds send the conditional

@@ -119,6 +119,66 @@ def test_rounds_late_and_missed_end_to_end(run):
     assert as_of == (planned[1] + 2 * HOUR).replace(tzinfo=None)
 
 
+CHECK = timedelta(seconds=BASE.live.launch_check_seconds)
+
+
+def test_a_check_every_five_minutes_runs_each_round_once():
+    # launchd starts `fh poll --live` every launch_check_seconds. Across the
+    # whole schedule, each round must be run by exactly one of those calls.
+    statuses, ran = {}, []
+    now = PLANNED[0] - HOUR
+    while now <= PLANNED[-1] + 4 * HOUR:
+        missed, to_run, _ = live.resolve(now, PLANNED, statuses, TOL)
+        statuses.update({n: "missed" for n in missed})
+        if to_run is not None:
+            statuses[to_run] = "done"
+            ran.append((to_run, now))
+        now += CHECK
+    assert [n for n, _ in ran] == list(range(1, 13))
+    # Each ran within one check of its planned time.
+    assert all(timedelta(0) <= at - PLANNED[n - 1] < CHECK for n, at in ran)
+
+
+def test_repeated_checks_run_each_round_once_end_to_end(run):
+    cfg, root, call = run
+    planned = live.planned_times(cfg.live, UTC)
+    now, results = planned[0] - timedelta(minutes=12), []
+    while now <= planned[1] + 4 * HOUR:
+        results.append(call(now))
+        now += CHECK
+    assert results.count("ran round 1") == 1
+    assert results.count("ran round 2") == 1
+    assert results[0] == "before round 1"
+    assert "round 1 already done" in results and "round 2 already done" in results
+    con = db(cfg, root)
+    assert con.execute("SELECT round, status FROM live_rounds ORDER BY round").fetchall() == [
+        (1, "done"), (2, "done")]
+    assert con.execute("SELECT DISTINCT run_id FROM poll_log ORDER BY 1").fetchall() == [
+        ("live-r01",), ("live-r02",)]
+
+
+def test_a_check_after_a_restart_runs_a_round_under_three_hours_late(run):
+    # Round 1 runs, then the Mac is shut down through round 2's planned time.
+    # The first call after the restart is the one RunAtLoad makes at login.
+    cfg, root, call = run
+    planned = live.planned_times(cfg.live, UTC)
+    assert call(planned[0] + timedelta(minutes=1)) == "ran round 1"
+    back = planned[1] + 2 * HOUR + timedelta(minutes=55)
+    assert call(back) == "ran round 2"
+    assert call(back + CHECK) == "round 2 already done"
+    con = db(cfg, root)
+    assert con.execute("SELECT started_at FROM live_rounds WHERE round = 2").fetchone()[0] == back.replace(tzinfo=None)
+
+
+def test_a_check_after_a_restart_past_the_late_limit_records_a_miss(run):
+    cfg, root, call = run
+    planned = live.planned_times(cfg.live, UTC)
+    call(planned[0])
+    assert call(planned[1] + 3 * HOUR + timedelta(minutes=1)) == "round 2 is past the late limit"
+    con = db(cfg, root)
+    assert con.execute("SELECT DISTINCT run_id FROM poll_log ORDER BY 1").fetchall() == [("live-r01",)]
+
+
 def test_a_different_sample_is_refused(run):
     cfg, root, call = run
     planned = live.planned_times(cfg.live, UTC)

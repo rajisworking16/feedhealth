@@ -54,6 +54,7 @@ class LiveConfig:
     start_local: str
     interval_hours: float
     rounds: int
+    launch_check_seconds: int
     late_tolerance_hours: float
     min_complete_rounds: int
     data_dir: str

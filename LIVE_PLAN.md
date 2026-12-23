@@ -75,9 +75,19 @@ for approval before the draw. The rules above do not change to fit them.
   `as_of`, and the delay is recorded. A round not started by then is recorded
   as missed and never run. Starting a later round marks any earlier unrun
   rounds as missed. Nothing runs before round 1 or after round 12.
-- If the Mac is asleep at a planned time, launchd runs the job on wake, and
-  the rule above decides whether that is a late round or a missed one. If it
-  is off, nothing runs.
+- **How rounds are started.** launchd starts `fh poll --live` every
+  `launch_check_seconds` (300) and once when the job is loaded, which after a
+  restart is at login. Each call runs the round that is due, if any, under
+  the rule above; most calls do nothing. While the Mac is awake a round
+  starts within 5 minutes of its planned time. After a sleep it starts at
+  the first check after waking, and after a restart when the owner logs in,
+  if that is within the late limit. While the Mac is off, or nobody is
+  logged in, nothing runs.
+
+  *Changed after the draw, before any request.* The job first used a
+  calendar trigger that fired once at each planned time. If the Mac was off
+  at that moment, or the job wasn't loaded, the round was lost even when the
+  Mac was back well inside the late limit.
 
 ## Measurement rules
 
