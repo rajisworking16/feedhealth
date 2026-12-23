@@ -333,11 +333,12 @@ python -m fh dashboard --live                            # per-feed table, kept 
   can run past it by up to one read timeout, and a server that drips its
   headers is bounded only by the read timeout per read.
 - **What the dump doesn't tell us.** In the 2026-12-19 Podcast Index dump,
-  no row is marked dead, so the dead step removed 0 feeds and dead feeds
+  no row is marked dead, so the dead step removed nothing and dead feeds
   can be drawn. No newest date is later than the dump, so the future-date
-  allowance never applied. The index flags 5,000 rows as duplicates in a
-  column our duplicate rule doesn't read; 4,453 of them pass our rules.
-  Details in [LIVE_PLAN.md](LIVE_PLAN.md).
+  allowance never applied. The index also flags some rows as duplicates in
+  a column our duplicate rule doesn't read, and some of those pass our
+  rules. The counts are in [LIVE_PLAN.md](LIVE_PLAN.md), under Dump
+  findings.
 - **Thresholds are judgement calls**, not learned from data.
 - **RSS only.** An Atom feed is quarantined: UNPARSEABLE if it is the first
   payload seen, STRUCTURE_CHANGED if the feed was RSS before.

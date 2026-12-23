@@ -162,3 +162,23 @@ def test_a_live_number_without_the_holiday_caveat_is_caught():
             "- Two weeks after the holidays, savings may be higher: "
             "<!-- m:live.run.rounds_completed -->12<!-- /m --> rounds.\n")
     assert caveat_problems(text) == ["live.headline.bytes_saved_share"]
+
+
+def unsourced_counts(text):
+    """Comma-grouped counts written outside a marker or a code block.
+
+    A count like 4,453 is a measurement. In the README it must come from a
+    metrics file through a marker; hand-typed counts belong in LIVE_PLAN.md.
+    """
+    text = re.sub(r"```.*?```", "", text, flags=re.S)
+    text = re.sub(r"<!-- ([mc]):[\w.]+ -->.*?<!-- /\1 -->", "", text)
+    return re.findall(r"(?<![\w.,])\d{1,3}(?:,\d{3})+(?![\w,])", text)
+
+
+def test_no_hand_typed_counts_in_readme():
+    assert unsourced_counts(README) == []
+
+
+def test_a_hand_typed_count_is_caught():
+    text = "The index flags 5,000 rows. <!-- m:live.feeds_polled -->1,200<!-- /m -->\n```\n9,999\n```\n"
+    assert unsourced_counts(text) == ["5,000"]
